@@ -1,0 +1,12 @@
+# Cloudflare Worker that runs the President Louie AI Express API.
+# It is private: the presidentlouie-ai Pages project calls it through a service binding.
+# Deploy: npx wrangler deploy -c cloudflare/api/wrangler.toml
+name = "presidentlouie-api"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "louie-db"
+database_id = "00000000-0000-0000-0000-000000000000"

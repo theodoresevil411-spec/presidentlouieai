@@ -1,0 +1,37 @@
+# Render Blueprint for President Louie AI.
+# Deploy: push this folder to a GitHub/GitLab/Bitbucket repo, then in Render choose
+# "New +" -> "Blueprint" and select the repo. Render reads this file.
+#
+# The persistent disk keeps the SQLite database and uploads safe across restarts.
+# Render disks need a paid instance type (Starter or higher). The free plan has no disk.
+services:
+  - type: web
+    name: president-louie-ai
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: LOUIE_DATA_DIR
+        value: /var/data
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: APP_SECRET
+        generateValue: true
+      - key: OWNER_USERNAME
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: OWNER_RECOVERY_CODE
+        sync: false
+    disk:
+      name: louie-data
+      mountPath: /var/data
+      sizeGB: 1

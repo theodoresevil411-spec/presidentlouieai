@@ -1,0 +1,25 @@
+# Netlify configuration for President Louie AI.
+# The React app is served as static files. /api/* goes to one Netlify Function
+# that runs the Express server. The SQLite database is stored in Netlify Blobs.
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "24.21.0"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["express"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

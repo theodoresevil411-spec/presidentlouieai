@@ -1,0 +1,13 @@
+# Cloudflare Pages project configuration for President Louie AI.
+# Site address: https://presidentlouie-ai.pages.dev
+# The API runs in a separate Worker named presidentlouie-api (see cloudflare/api/wrangler.toml).
+# Local test:   npx wrangler pages dev
+# Deploy:       npm run build && npx wrangler pages deploy
+name = "presidentlouie-ai"
+pages_build_output_dir = "./dist"
+# Date 2026-08-04 or later turns on Node.js compatibility by default.
+compatibility_date = "2026-12-01"
+
+[[services]]
+binding = "API"
+service = "presidentlouie-api"

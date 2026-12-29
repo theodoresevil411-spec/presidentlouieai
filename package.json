@@ -1,0 +1,105 @@
+{
+  "name": "president-louie-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "President Louie AI — an AI-powered debate university with a synchronized whiteboard, animated bulldog professor, web app, and Electron desktop shell.",
+  "author": "President Louie AI",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n SERVER,WEB -c blue,red \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "node --watch-path=server server/index.js",
+    "dev:client": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.js",
+    "desktop": "npm run build && electron electron/main.cjs",
+    "desktop:dist": "npm run build && npx --yes electron-builder --win nsis --x64 --publish never",
+    "test": "node tests/api-test.mjs"
+  },
+  "build": {
+    "appId": "ai.presidentlouie.desktop",
+    "productName": "President Louie AI",
+    "copyright": "President Louie AI",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "dist/**/*",
+      "!dist/downloads/**",
+      "public/**/*",
+      "!public/downloads/**",
+      "package.json",
+      "!node_modules/@fontsource/**",
+      "!node_modules/@netlify/**",
+      "!node_modules/@opentelemetry/**",
+      "!node_modules/@whatwg-node/**",
+      "!node_modules/lucide-react/**",
+      "!node_modules/react/**",
+      "!node_modules/react-dom/**",
+      "!node_modules/react-router/**",
+      "!node_modules/react-router-dom/**",
+      "!node_modules/scheduler/**",
+      "!node_modules/serverless-http/**"
+    ],
+    "asar": false,
+    "compression": "maximum",
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/louie-icon.png",
+      "artifactName": "PresidentLouieAI-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "President Louie AI",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.2.8",
+    "@fontsource/oswald": "^5.2.8",
+    "@netlify/blobs": "^10.7.13",
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.559.0",
+    "multer": "^2.0.2",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-router-dom": "^7.10.1",
+    "serverless-http": "^3.2.0",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.2",
+    "concurrently": "^9.2.1",
+    "electron": "^45.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.6"
+  }
+}

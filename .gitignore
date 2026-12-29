@@ -1,0 +1,31 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+.DS_Store
+.freebuff/
+
+# Netlify local state
+.netlify/
+
+# Desktop installer output
+release/
+
+# Local secrets and tool files
+.spotify_token
+.agents/
+.cloud-attachments/
+.dev.vars
+.wrangler/
+
+# Legacy Jarvis assistant files stay on this computer, not on GitHub
+jarvis.py
+jarvis.ico
+jarvis_core/
+effects.py
+philosophy.py
+debatelab.py
+callnotes.py
+call_notes/
+settings.json
