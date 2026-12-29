@@ -171,11 +171,11 @@ export function AppShell() {
         <div className="sidebar-scroll">
           <nav className="nav-list" aria-label="Main navigation">
             <div className="nav-section-label">Academy</div>
-            {NAV.slice(0, 6).map((n) => <NavItem key={n.to} item={n} isDesktop={isDesktop} isMobile={isMobile} />)}
+            {NAV.slice(0, 8).map((n) => <NavItem key={n.to} item={n} isDesktop={isDesktop} isMobile={isMobile} />)}
             <div className="nav-section-label">Debate Tools</div>
-            {NAV.slice(6, 12).map((n) => <NavItem key={n.to} item={n} isDesktop={isDesktop} isMobile={isMobile} />)}
+            {NAV.slice(8, 14).map((n) => <NavItem key={n.to} item={n} isDesktop={isDesktop} isMobile={isMobile} />)}
             <div className="nav-section-label">Workspace</div>
-            {NAV.slice(12).map((n) => <NavItem key={n.to} item={n} isDesktop={isDesktop} isMobile={isMobile} />)}
+            {NAV.slice(14).map((n) => <NavItem key={n.to} item={n} isDesktop={isDesktop} isMobile={isMobile} />)}
             {isOwner && (
               <>
                 <div className="nav-section-label owner-label"><Crown size={12} /> Owner Access</div>

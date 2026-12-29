@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, BookOpen, Flame, Trophy, Target, ScanSearch, Sparkles, Swords, PenTool, Radio, Library, MessageSquare, Mic, Square, Send, CheckCircle2, Circle, Clock, GraduationCap, Monitor, Zap, Crown, Download, Layers, Gauge, Timer,
+  ArrowRight, BookOpen, Flame, Trophy, Target, ScanSearch, Sparkles, Swords, PenTool, Radio, Library, MessageSquare, Mic, Square, Send, CheckCircle2, Circle, Clock, GraduationCap, Monitor, Zap, Crown, Download, Layers, Gauge, Timer, Lightbulb,
 } from 'lucide-react';
 import { DESKTOP_DOWNLOAD_URL, isMobileDevice } from '../lib/device';
 import { useApp } from '../context/AppContext';
@@ -18,6 +18,8 @@ export function HomePage() {
   const navigate = useNavigate();
   const [dash, setDash] = useState<any>(null);
   const [pack, setPack] = useState<any>(null);
+  const [paradox, setParadox] = useState<any>(null);
+  const [paradoxOpen, setParadoxOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const voiceEnabled = settings?.voiceEnabled !== false;
@@ -28,10 +30,11 @@ export function HomePage() {
   const load = async () => {
     setError('');
     try {
-      const [d, p] = await Promise.all([get('/api/dashboard'), get('/api/packs').catch(() => null)]);
+      const [d, p, dx] = await Promise.all([get('/api/dashboard'), get('/api/packs').catch(() => null), get('/api/daily-paradox').catch(() => null)]);
       setDash(d);
       const packs = p?.packs || [];
       setPack(packs.find((x: any) => x.featured) || packs[0] || null);
+      setParadox(dx?.question ? dx : null);
     } catch (e: any) { setError(e.message || 'Could not load dashboard.'); }
     finally { setLoading(false); }
   };
@@ -107,6 +110,27 @@ export function HomePage() {
         </section>
       )}
 
+      {paradox && (
+        <section className="home-paradox card">
+          <div className="home-paradox-mark"><Lightbulb size={26} /></div>
+          <div className="grow min0">
+            <div className="row gap-8 wrap"><span className="pack-flag"><Lightbulb size={12} /> DAILY PARADOX · {paradox.date}</span><Badge tone="purple">{paradox.branch}</Badge><span className="tiny muted">{paradox.lessonTitle}</span></div>
+            <h2 className="home-paradox-q">{paradox.question}</h2>
+            {paradoxOpen && (
+              <div className="home-paradox-reveal">
+                <p className="small">{paradox.take}</p>
+                {paradox.hint && <p className="tiny muted mt-8">Hint: {paradox.hint}</p>}
+              </div>
+            )}
+            <div className="row gap-8 wrap mt-12">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setParadoxOpen((v) => !v)}><Lightbulb size={14} /> {paradoxOpen ? 'Hide the answer' : "Reveal today's answer"}</button>
+              <Link to={`/learn/${paradox.lessonId}`} className="btn btn-ghost btn-sm">Open the lesson <ArrowRight size={13} /></Link>
+              <Link to="/teachmap?track=metaphysics" className="btn btn-ghost btn-sm">Metaphysics Teach Map</Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="home-grid">
         <div className="home-col-main">
           <div className="card how-card">
@@ -159,6 +183,9 @@ export function HomePage() {
           <div className="card">
             <div className="card-head"><div><div className="eyebrow">Launch bay</div><h3>Debate tools</h3></div></div>
             <div className="tool-grid">
+              <Link to="/rapid-fire" className="tool-tile"><span className="tool-ico red"><Flame size={20} /></span><strong>Rapid Fire</strong><span className="tiny muted">60-second quiz sprint with streaks</span></Link>
+              <Link to="/review" className="tool-tile"><span className="tool-ico purple"><Lightbulb size={20} /></span><strong>Review Hub</strong><span className="tiny muted">One flashcard deck for every key term</span></Link>
+              <Link to="/skill-quiz" className="tool-tile"><span className="tool-ico blue"><Gauge size={20} /></span><strong>Skill Quiz</strong><span className="tiny muted">Adaptive T5–T0 rank test</span></Link>
               <Link to="/analyzer" className="tool-tile"><span className="tool-ico blue"><ScanSearch size={20} /></span><strong>Debate Analyzer</strong><span className="tiny muted">Premises, validity, fallacies, DNA, strength</span></Link>
               <Link to="/generator" className="tool-tile"><span className="tool-ico red"><Sparkles size={20} /></span><strong>Response Generator</strong><span className="tiny muted">10 rebuttal styles + Speed Blitz</span></Link>
               <Link to="/practice" className="tool-tile"><span className="tool-ico gold"><Swords size={20} /></span><strong>Practice Arena</strong><span className="tiny muted">Spar with 8 AI opponents</span></Link>

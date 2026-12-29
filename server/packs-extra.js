@@ -1,5 +1,7 @@
 // Extra learning packs: 9 philosophy subjects, logic mastery, fallacy detective, and debate champion.
 // Each pack points at real academy lessons, so progress uses the same rows as the Teach Map.
+import { METAPHYSICS_DEEP, METAPHYSICS_DEEP_MODULES } from './lessons-metaphysics-deep.js';
+
 export const EXTRA_PACKS = [
   {
     id: 'metaphysics', title: 'Metaphysics Pack', shortTitle: 'Metaphysics', category: 'Philosophy', level: 'Beginner to advanced', hours: 1.5, icon: 'eye', tone: 'pink', featured: false,
@@ -437,5 +439,59 @@ export const EXTRA_PACKS = [
     outcomes: ['Compare advanced theories of justification', 'Discuss disagreement and epistemic injustice with care', 'Explain the social and normative sides of knowledge'],
     checklist: ['I can state infinitism and one objection.', 'I can explain virtue epistemology.', 'I can describe testimonial injustice.', 'I can say what hinges do in inquiry.', 'I can compare permissivism with uniqueness.'],
     tools: [{ label: 'Skill Quiz', to: '/skill-quiz', note: 'Check your rank on the T5 to T0 scale.' }],
+  },
+  {
+    id: 'metaphysics-deep', title: 'Metaphysics Deep Dive Pack', shortTitle: 'Metaphysics Deep Dive', category: 'Philosophy', level: 'Intermediate to advanced', hours: 5, icon: 'orbit', tone: 'pink', featured: false,
+    tagline: 'Thirty-two ordered lessons from “what exists?” to time, freedom, and knowledge.',
+    description: 'A complete metaphysics path in learning order. Begin with ontology, existence, and metaontology, then study properties, essence, identity, parts, modality, dependence, laws, time, free will, and epistemic closure. Lessons unlock one by one and sync with the Metaphysics Track on the Teach Map.',
+    keywords: ['metaphysics', 'ontology', 'existence', 'identity', 'persistence', 'universals', 'modality', 'grounding', 'fundamentality', 'supervenience', 'causation', 'time', 'free will', 'truthmakers', 'epistemic closure'],
+    thinkers: [
+      { name: 'W. V. Quine', idea: 'Asked what a theory’s bound variables commit it to.' },
+      { name: 'David Lewis', idea: 'Developed best-system laws, counterfactual causation, and parts of classes.' },
+      { name: 'Theodore Sider', idea: 'Defended ontological realism and four-dimensional persistence.' },
+      { name: 'Kit Fine', idea: 'Argued that essence is more than necessary truth.' },
+      { name: 'Crispin Wright', idea: 'Distinguished closure of warrant from transmission by inference.' },
+    ],
+    drills: [
+      { title: 'The existence inventory', prompt: 'Pick a claim you accept. List what kinds of things it must quantify over for the claim to be true.' },
+      { title: 'Ground or cause?', prompt: 'Explain why a team is a legal team today. Separate the history that brought it about from what constitutes it now.' },
+      { title: 'Vague or unknown?', prompt: 'Take a borderline word such as “tall” or “heap”. Is the uncertainty in the word, the facts, or reality?' },
+    ],
+    lessons: METAPHYSICS_DEEP.map((l) => l.id),
+    modules: METAPHYSICS_DEEP_MODULES,
+    outcomes: [
+      'Identify what a theory is ontologically committed to and translate existence claims',
+      'Compare universals, tropes, properties, relations, substances, and essences',
+      'Explain persistence through change, parthood, composition, and fusion',
+      'Use possible worlds to test necessity and distinguish actualism from possibilism',
+      'Separate grounding, fundamentality, supervenience, and emergence',
+      'Handle regress, truthmaking, vagueness, and metaphysical indeterminacy',
+      'Analyze causation, dispositions, laws, space, time, free will, and epistemic closure',
+    ],
+    checklist: [
+      'I can state what a theory’s ontological commitments are using bound variables.',
+      'I can tell an existing plan from an existing concrete object.',
+      'I can distinguish a universal from a trope and explain their resemblance challenge.',
+      'I can state what belongs to a thing’s essence beyond mere necessity.',
+      'I can explain numerical identity, persistence, endurance, and perdurance.',
+      'I can distinguish parthood, membership, fusion, overlap, and composition.',
+      'I can test a modal claim by specifying admissible alternatives.',
+      'I can separate causal history from grounding and explain weak emergence.',
+      'I can diagnose a vicious regress and a missing truthmaker.',
+      'I can distinguish vagueness, ambiguity, ignorance, and metaphysical indeterminacy.',
+      'I can explain counterfactual causation, finkish dispositions, and best-system laws.',
+      'I can compare presentism and eternalism and state qualified epistemic closure.',
+    ],
+    plan: [
+      { stage: 'Days 1–4', title: 'Foundations of Being', focus: 'Ontology, existence, metaontology, nothingness, abstract objects, universals, tropes, relations', task: 'For each lesson, write one claim in your own words and list what it quantifies over.', lessons: METAPHYSICS_DEEP_MODULES[0].lessons },
+      { stage: 'Days 5–7', title: 'Objects, Essence, and Parts', focus: 'Substance, essence, identity, endurance, mereology, composition', task: 'Draw one fusion and one set, then explain how they differ.', lessons: METAPHYSICS_DEEP_MODULES[1].lessons },
+      { stage: 'Days 8–12', title: 'Modality, Dependence, and Indeterminacy', focus: 'Worlds, actualism, necessity, grounding, fundamentality, supervenience, emergence, regress, truthmakers, vagueness, indeterminacy', task: 'Pick a fact you know and give separate causal and grounding explanations of it.', lessons: METAPHYSICS_DEEP_MODULES[2].lessons },
+      { stage: 'Days 13–16', title: 'Cause, Time, and Agency', focus: 'Causation, dispositions, laws, space and time, free will, epistemic closure', task: 'Write one counterfactual test for a causal claim and one qualified closure example.', lessons: METAPHYSICS_DEEP_MODULES[3].lessons },
+    ],
+    tools: [
+      { label: 'Metaphysics Track', to: '/teachmap?track=metaphysics', note: 'Follow all 32 lessons in order on the Teach Map.' },
+      { label: 'Review Hub', to: '/review', note: 'Flip flashcards from every lesson glossary.' },
+      { label: 'Rapid Fire', to: '/rapid-fire', note: 'Beat the clock with questions from all lessons.' },
+    ],
   },
 ];

@@ -65,12 +65,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       .slice(0, query ? 9 : 5)
       .map((l) => {
         const isTrack = l.track === 'powerscaling';
-        const label = isTrack && l.trackIndex ? `PowerScaler ${String(l.trackIndex).padStart(2, '0')}` : `Lesson ${l.order}`;
+        const isMeta = l.track === 'metaphysics';
+        const label = isTrack && l.trackIndex ? `PowerScaler ${String(l.trackIndex).padStart(2, '0')}` : isMeta && l.trackIndex ? `Metaphysics ${String(l.trackIndex).padStart(2, '0')}` : `Lesson ${l.order}`;
         return {
           key: `lesson-${l.id}`, kind: 'lesson' as const, label: l.title,
           sub: `${label} · ${l.branch} · ${l.difficulty}${l.locked ? ' · locked (find it on the Teach Map)' : l.progress?.status === 'mastered' ? ' · mastered' : l.progress?.status === 'learning' ? ' · in progress' : ''}`,
           to: l.locked ? '/teachmap' : `/learn/${l.id}`, color: l.branchColor || '#4d8dff',
-          orderLabel: isTrack && l.trackIndex ? `P${String(l.trackIndex).padStart(2, '0')}` : String(l.order).padStart(2, '0'),
+          orderLabel: isTrack && l.trackIndex ? `P${String(l.trackIndex).padStart(2, '0')}` : isMeta && l.trackIndex ? `MT${String(l.trackIndex).padStart(2, '0')}` : String(l.order).padStart(2, '0'),
           locked: Boolean(l.locked),
           state: l.locked ? { focusLesson: l.id } : undefined,
         };

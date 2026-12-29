@@ -39,6 +39,7 @@ import religionLessons from './lessons-religion.js';
 import aestheticsLessons from './lessons-aesthetics.js';
 import scienceLessons from './lessons-science.js';
 import rhetoricLessons from './lessons-rhetoric.js';
+import METAPHYSICS_DEEP from './lessons-metaphysics-deep.js';
 
 // Teach Map order: one main path from simple to hardest.
 // 1-11 Beginner: argument basics and first formal logic.
@@ -200,12 +201,17 @@ const PHIL_CURRICULUM = [
   ...rhetoricLessons,
 ];
 
+// Optional Metaphysics Deep Dive track (orders 196-227): 32 lessons in one ordered path.
+// Lesson 1 is open; each lesson unlocks the next, from foundations to frontier topics.
+const DEEP_CURRICULUM = METAPHYSICS_DEEP;
+
 const MAP_COLUMNS_START_X = 500;
 const MAP_TOP_Y = 48;
 const MAP_COL_STEP = 210;
 const MAP_ROW_STEP = 136;
 const MAP_ROWS = 9;
 const TRACK_ROWS = 4;
+const DEEP_ROWS = 4;
 const TRACK_START_X = 60;
 const TRACK_START_Y = 48;
 const PHIL_ROWS = 5;
@@ -213,7 +219,7 @@ const PHIL_ROWS = 5;
 // Main path (orders 3-126) is a winding 14 x 9 grid. Even columns run top to bottom;
 // odd columns run bottom to top so each arrow is short.
 // The optional track sits in its own winding 6 x 4 grid, starting at the top left.
-export const CURRICULUM_VERSION = 10;
+export const CURRICULUM_VERSION = 11;
 const mainLessons = MAIN_CURRICULUM.map((lesson, index) => {
   if (index < 2) return { ...lesson, track: 'main', trackIndex: null, order: index + 1 };
   const slot = index - 2;
@@ -260,7 +266,22 @@ const philLessons = PHIL_CURRICULUM.map((lesson, index) => {
     prereqs: [],
   };
 });
-export const CURRICULUM = [...mainLessons, ...trackLessons, ...philLessons];
+const deepLessons = DEEP_CURRICULUM.map((lesson, index) => {
+  const col = Math.floor(index / DEEP_ROWS);
+  const rowInCol = index % DEEP_ROWS;
+  const row = col % 2 === 0 ? rowInCol : DEEP_ROWS - 1 - rowInCol;
+  const prev = DEEP_CURRICULUM[index - 1];
+  return {
+    ...lesson,
+    track: 'metaphysics',
+    trackIndex: index + 1,
+    order: MAIN_CURRICULUM.length + POWERS_CURRICULUM.length + PHIL_CURRICULUM.length + index + 1,
+    x: TRACK_START_X + col * MAP_COL_STEP,
+    y: TRACK_START_Y + row * MAP_ROW_STEP,
+    prereqs: index ? [prev.id] : [],
+  };
+});
+export const CURRICULUM = [...mainLessons, ...trackLessons, ...philLessons, ...deepLessons];
 export const CURRICULUM_BY_ID = Object.fromEntries(CURRICULUM.map((l) => [l.id, l]));
 
 const BRANCH_DEFS = {

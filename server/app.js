@@ -12,6 +12,7 @@ import { registerDebateRoutes } from './routes-debate.js';
 import { registerWorkspaceRoutes } from './routes-workspace.js';
 import { registerOwnerRoutes } from './routes-owner.js';
 import { registerDeveloperRoutes } from './routes-developer.js';
+import { registerExtraRoutes } from './routes-extras.js';
 
 export function createApp() {
   const app = express();
@@ -88,6 +89,7 @@ export function createApp() {
   registerAcademyRoutes(app);
   registerDebateRoutes(app);
   registerWorkspaceRoutes(app);
+  registerExtraRoutes(app);
   registerOwnerRoutes(app);
   registerDeveloperRoutes(app);
 

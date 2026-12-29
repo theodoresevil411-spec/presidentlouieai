@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Lock, Map as MapIcon, Minus, Plus, RotateCcw, Search, Target, BookOpen, Move, CircleDot, Crown, X, PlayCircle, Sparkles, Trophy, Layers, Zap } from 'lucide-react';
+import { CheckCircle2, Lock, Map as MapIcon, Minus, Plus, RotateCcw, Search, Target, BookOpen, Move, CircleDot, Crown, X, PlayCircle, Sparkles, Trophy, Layers, Zap, Orbit } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { get, put, cx } from '../lib/api';
 import { Badge, ErrorBox, Loading, PageHeader, ProgressBar } from '../components/UI';
@@ -13,7 +13,8 @@ const LEVELS = [
   { id: 'advanced', label: 'Advanced' },
 ] as const;
 type LevelId = typeof LEVELS[number]['id'];
-type TrackId = 'main' | 'powerscaling' | 'philosophy';
+type TrackId = 'main' | 'powerscaling' | 'philosophy' | 'metaphysics';
+const trackFromQuery = (value: string | null): TrackId => (value === 'powerscaling' || value === 'philosophy' || value === 'metaphysics' ? value : 'main');
 const PHIL_PACK: Record<string, string> = {
   Metaphysics: 'metaphysics', Ethics: 'ethics', 'Political Philosophy': 'political-philosophy', 'Philosophy of Mind': 'philosophy-of-mind',
   'Philosophy of Language': 'philosophy-of-language', 'Philosophy of Religion': 'philosophy-of-religion', Aesthetics: 'aesthetics',
@@ -32,7 +33,7 @@ export function TeachMapPage() {
   const [error, setError] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTrack = searchParams.get('track');
-  const [track, setTrack] = useState<TrackId>(queryTrack === 'powerscaling' || queryTrack === 'philosophy' ? queryTrack : 'main');
+  const [track, setTrack] = useState<TrackId>(trackFromQuery(queryTrack));
   const [zoom, setZoom] = useState(0.9);
   const [pan, setPan] = useState({ x: 30, y: 20 });
   const [query, setQuery] = useState('');
@@ -52,6 +53,7 @@ export function TeachMapPage() {
   const mainCount = useMemo(() => nodes.filter((n) => (n.track || 'main') === 'main').length, [nodes]);
   const powersCount = useMemo(() => nodes.filter((n) => n.track === 'powerscaling').length, [nodes]);
   const philCount = useMemo(() => nodes.filter((n) => n.track === 'philosophy').length, [nodes]);
+  const metaCount = useMemo(() => nodes.filter((n) => n.track === 'metaphysics').length, [nodes]);
   const trackBranches = useMemo(() => [...new Set(trackNodes.map((n) => n.branch))], [trackNodes]);
   const world = useMemo(() => {
     let maxX = 0, maxY = 0;
@@ -102,7 +104,7 @@ export function TeachMapPage() {
   }, [loading, fitView, track, nodes.length]);
   // Keep the track in the URL so packs, Home, and shared links can deep-link a track.
   useEffect(() => {
-    const wanted = queryTrack === 'powerscaling' || queryTrack === 'philosophy' ? queryTrack : 'main';
+    const wanted = trackFromQuery(queryTrack);
     if (wanted !== track) { setTrack(wanted); setSelected(null); setHovered(null); setBranchFilter('All'); setLevelFilter('all'); setQuery(''); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryTrack]);
@@ -155,7 +157,7 @@ export function TeachMapPage() {
     if (loading || !nodes.length || !focusId) return;
     const target = nodes.find((n) => n.id === focusId);
     if (!target) return;
-    const targetTrack: TrackId = target.track === 'powerscaling' ? 'powerscaling' : target.track === 'philosophy' ? 'philosophy' : 'main';
+    const targetTrack: TrackId = target.track === 'powerscaling' ? 'powerscaling' : target.track === 'philosophy' ? 'philosophy' : target.track === 'metaphysics' ? 'metaphysics' : 'main';
     if (track !== targetTrack) { setTrack(targetTrack); setSearchParams(targetTrack === 'main' ? {} : { track: targetTrack }, { replace: true }); setBranchFilter('All'); setLevelFilter('all'); setQuery(''); return; }
     if (!trackNodes.some((n) => n.id === focusId)) return;
     const timer = window.setTimeout(() => { focusNode(target); navigate(location.pathname, { replace: true, state: null }); }, 220);
@@ -221,6 +223,8 @@ export function TeachMapPage() {
           ? `Optional track for power scalers and fiction debaters. ${powersCount} lessons in 3 modules, with its own unlocked starting point. Master each lesson to unlock the next, or follow the full plan in the PowerScaler Pack.`
           : track === 'philosophy'
           ? `Optional Philosophy Track: ${philCount} lessons across 9 subjects. Every lesson is open from the start, so explore in any order. Each subject has a matching Learning Pack.`
+          : track === 'metaphysics'
+          ? `Metaphysics Track: ${metaCount} lessons in 4 modules, ordered from foundations to frontiers. Lesson 01 is open; master each lesson to unlock the next. It also has a matching Learning Pack.`
           : `Start at lesson 01 and follow the main path from simple to hardest. ${mainCount} lessons across beginner, intermediate, and advanced levels. Your skill level unlocks lessons at the start; master each lesson to unlock the next. For power scaling, open the PowerScaler Track.`}
         actions={<>
           {nextUp && <button className="btn btn-primary" onClick={() => focusNode(nextUp)}><PlayCircle size={15} /> Next up: {nextUp.title.length > 26 ? `${nextUp.title.slice(0, 26)}…` : nextUp.title}</button>}
@@ -243,9 +247,14 @@ export function TeachMapPage() {
             <span className="map-track-ico philosophy"><Sparkles size={17} /></span>
             <span className="min0"><strong>Philosophy Track</strong><span className="tiny muted">{philCount} lessons · 9 subjects · all open</span></span>
           </button>
+          <button role="tab" aria-selected={track === 'metaphysics'} className={cx('map-track metaphysics', track === 'metaphysics' && 'active')} onClick={() => switchTrack('metaphysics')}>
+            <span className="map-track-ico metaphysics"><Orbit size={17} /></span>
+            <span className="min0"><strong>Metaphysics Track</strong><span className="tiny muted">{metaCount} lessons · ordered path · master to unlock</span></span>
+          </button>
           {track === 'powerscaling' && <Link to="/packs/powerscaler" className="btn btn-ghost btn-sm map-track-link"><Layers size={14} /> Open pack</Link>}
           {track === 'philosophy' && branchFilter !== 'All' && PHIL_PACK[branchFilter] && <Link to={`/packs/${PHIL_PACK[branchFilter]}`} className="btn btn-ghost btn-sm map-track-link"><Layers size={14} /> Open {branchFilter} pack</Link>}
           {track === 'philosophy' && <Link to="/packs" className="btn btn-ghost btn-sm map-track-link"><Layers size={14} /> All packs</Link>}
+          {track === 'metaphysics' && <Link to="/packs/metaphysics-deep" className="btn btn-ghost btn-sm map-track-link"><Layers size={14} /> Open Deep Dive pack</Link>}
         </div>
         <div className="map-toolbar-row">
           <div className="search-box"><Search size={16} /><input className="input" placeholder="Search the map: title, concept, level, branch…" value={query} onChange={(e) => setQuery(e.target.value)} />{query && <button className="icon-btn" onClick={() => setQuery('')} aria-label="Clear search"><X size={14} /></button>}</div>
@@ -329,7 +338,7 @@ export function TeachMapPage() {
                 title={n.locked ? `Locked. Master: ${n.prereqs.map((p: string) => byId[p]?.title || p).join(', ')}` : n.title}
               >
                 <div className="map-node-top">
-                  <span className="map-node-branch" style={{ color: n.branchColor }}><span className="map-node-order">{n.track === 'powerscaling' && n.trackIndex ? `P${String(n.trackIndex).padStart(2, '0')}` : n.track === 'philosophy' && n.trackIndex ? `PH${String(n.trackIndex).padStart(2, '0')}` : String(n.order ?? 0).padStart(2, '0')}</span><CircleDot size={11} /> {n.branch}</span>
+                  <span className="map-node-branch" style={{ color: n.branchColor }}><span className="map-node-order">{n.track === 'powerscaling' && n.trackIndex ? `P${String(n.trackIndex).padStart(2, '0')}` : n.track === 'philosophy' && n.trackIndex ? `PH${String(n.trackIndex).padStart(2, '0')}` : n.track === 'metaphysics' && n.trackIndex ? `MT${String(n.trackIndex).padStart(2, '0')}` : String(n.order ?? 0).padStart(2, '0')}</span><CircleDot size={11} /> {n.branch}</span>
                   {status === 'mastered' ? <CheckCircle2 size={15} className="accent-green" /> : n.locked ? <Lock size={14} className="muted" /> : status === 'learning' ? <Target size={14} className="accent-blue" /> : <span className="tiny muted">OPEN</span>}
                 </div>
                 <div className="map-node-title">{n.title}</div>
@@ -341,7 +350,7 @@ export function TeachMapPage() {
                 {showDetail && (
                   <div className="map-node-pop">
                     <div className="map-pop-sub">{n.subtitle}</div>
-                    <div className="map-pop-meta">{n.track === 'powerscaling' && n.trackIndex ? `PowerScaler ${String(n.trackIndex).padStart(2, '0')}` : n.track === 'philosophy' && n.trackIndex ? `Philosophy ${String(n.trackIndex).padStart(2, '0')}` : `Lesson ${n.order}`} · {n.stepsCount} steps · <span className={`pop-level pop-${n.difficulty}`}>{n.difficulty}</span></div>
+                    <div className="map-pop-meta">{n.track === 'powerscaling' && n.trackIndex ? `PowerScaler ${String(n.trackIndex).padStart(2, '0')}` : n.track === 'philosophy' && n.trackIndex ? `Philosophy ${String(n.trackIndex).padStart(2, '0')}` : n.track === 'metaphysics' && n.trackIndex ? `Metaphysics ${String(n.trackIndex).padStart(2, '0')}` : `Lesson ${n.order}`} · {n.stepsCount} steps · <span className={`pop-level pop-${n.difficulty}`}>{n.difficulty}</span></div>
                     {(n.prereqs || []).length > 0 && <div className="map-pop-needs">Needs: {n.prereqs.map((p: string) => byId[p]?.title || p).join(', ')}</div>}
                   </div>
                 )}
@@ -357,7 +366,7 @@ export function TeachMapPage() {
         </div>
         {selectedNode && (
           <div className="map-detail card" onPointerDown={(e) => e.stopPropagation()}>
-            <div className="row between"><span className="tiny" style={{ color: selectedNode.branchColor }}>{selectedNode.track === 'powerscaling' && selectedNode.trackIndex ? `POWERSCALER LESSON ${String(selectedNode.trackIndex).padStart(2, '0')}` : selectedNode.track === 'philosophy' && selectedNode.trackIndex ? `PHILOSOPHY LESSON ${String(selectedNode.trackIndex).padStart(2, '0')}` : `LESSON ${String(selectedNode.order ?? 0).padStart(2, '0')}`} · {selectedNode.branch.toUpperCase()}</span><button className="icon-btn" onClick={() => setSelected(null)} aria-label="Close lesson details"><X size={14} /></button></div>
+            <div className="row between"><span className="tiny" style={{ color: selectedNode.branchColor }}>{selectedNode.track === 'powerscaling' && selectedNode.trackIndex ? `POWERSCALER LESSON ${String(selectedNode.trackIndex).padStart(2, '0')}` : selectedNode.track === 'philosophy' && selectedNode.trackIndex ? `PHILOSOPHY LESSON ${String(selectedNode.trackIndex).padStart(2, '0')}` : selectedNode.track === 'metaphysics' && selectedNode.trackIndex ? `METAPHYSICS LESSON ${String(selectedNode.trackIndex).padStart(2, '0')}` : `LESSON ${String(selectedNode.order ?? 0).padStart(2, '0')}`} · {selectedNode.branch.toUpperCase()}</span><button className="icon-btn" onClick={() => setSelected(null)} aria-label="Close lesson details"><X size={14} /></button></div>
             <h3>{selectedNode.title}</h3>
             <p className="small muted">{selectedNode.subtitle || selectedNode.description}</p>
             <div className="row gap-6 wrap">
@@ -372,6 +381,7 @@ export function TeachMapPage() {
               <button className="btn btn-primary grow" onClick={() => navigate(`/learn/${selectedNode.id}`)} disabled={selectedNode.locked}>{selectedNode.locked ? <><Lock size={15} /> Master prerequisites first</> : <><BookOpen size={15} /> Open lesson</>}</button>
               {selectedNode.track === 'powerscaling' && <Link to="/packs/powerscaler" className="btn btn-ghost" title="Open the PowerScaler Pack" aria-label="Open the PowerScaler Pack"><Layers size={15} /></Link>}
               {selectedNode.track === 'philosophy' && PHIL_PACK[selectedNode.branch] && <Link to={`/packs/${PHIL_PACK[selectedNode.branch]}`} className="btn btn-ghost" title={`Open the ${selectedNode.branch} Pack`} aria-label={`Open the ${selectedNode.branch} Pack`}><Layers size={15} /></Link>}
+              {selectedNode.track === 'metaphysics' && <Link to="/packs/metaphysics-deep" className="btn btn-ghost" title="Open the Metaphysics Deep Dive Pack" aria-label="Open the Metaphysics Deep Dive Pack"><Layers size={15} /></Link>}
               <button className="btn btn-ghost" onClick={() => focusNode(selectedNode)} title="Center this lesson"><Target size={15} /></button>
             </div>
             {isOwner && settings?.mode === 'owner' && <div className="tiny muted mt-8"><Crown size={11} /> Owner: drag this node to move it. You can preview any lesson regardless of locks.</div>}
