@@ -57,29 +57,26 @@ Hosted sites must set `OWNER_USERNAME` and `OWNER_PASSWORD` before the first sta
 
 ## Put the website online on Cloudflare (presidentlouie-ai.pages.dev)
 
-The Cloudflare setup has two parts:
+The live site is **https://presidentlouie-ai.pages.dev**. It has two free parts:
 
-- **Pages project `presidentlouie-ai`** serves the built React site (`dist/`) and answers `/api/*` through one Pages Function (`functions/api/[[path]].js`). The Function forwards each request to the API Worker through the `API` service binding in `wrangler.toml`.
-- **Worker `presidentlouie-api`** (`cloudflare/api/worker.mjs`, config `cloudflare/api/wrangler.toml`) runs the Express app with `node:http` and the `cloudflare:node` adapter. SQLite runs in memory through `sql.js`; each change saves the database file to D1 (`louie-db`) as versioned chunks. The Worker is not public (`workers_dev = false`); only the Pages Function calls it.
+- **Cloudflare Pages project `presidentlouie-ai`** serves the built React site (`dist/`; static requests are free and unlimited) and answers `/api/*` with one Pages Function (`functions/api/[[path]].js`). The Function forwards each request to the API address in `API_ORIGIN` in `wrangler.toml`.
+- **Railway free web service `presidentlouie-ai`** runs the Express API with SQLite (`server/index.js`, built from the `Dockerfile`) at `https://presidentlouie-ai-production.up.railway.app`. A free Railway volume (500 MB) is mounted at `/data`, and `LOUIE_DATA_DIR=/data` keeps `louie.db` there.
 
-Steps (Git Bash on Windows or any terminal):
+Why not a Cloudflare Worker: Cloudflare Workers Free allows only 10 ms of CPU per request. Login (bcrypt) and database saves need more CPU, so writes fail on the Free plan with `exceededCpu`. Workers Paid ($5/month) would fix that, but the Railway setup above costs $0.
+
+Railway Free plan limits (December 2026): $5 of usage each month, no card, one service, 0.5 GB RAM, 0.5 GB volume, free `*.up.railway.app` address. A free service sleeps after 5–10 minutes without traffic; the next request wakes it (a few seconds slower). Data on the volume stays.
+
+Deploy again:
 
 ```bash
-npx wrangler login
-npx wrangler d1 create louie-db          # copy the database_id into cloudflare/api/wrangler.toml
-npx wrangler secret put APP_SECRET -c cloudflare/api/wrangler.toml          # at least 24 random characters
-npx wrangler secret put OWNER_USERNAME -c cloudflare/api/wrangler.toml
-npx wrangler secret put OWNER_PASSWORD -c cloudflare/api/wrangler.toml
-npx wrangler secret put OWNER_RECOVERY_CODE -c cloudflare/api/wrangler.toml
-npx wrangler deploy -c cloudflare/api/wrangler.toml
-npm run build
-npx wrangler pages project create presidentlouie-ai --production-branch main
-npx wrangler pages deploy
+npx @railway/cli login
+npx @railway/cli up --ci                      # builds the Dockerfile and deploys API + web app
+npm run build && npx wrangler pages deploy    # static site + /api proxy
 ```
 
-Open `https://presidentlouie-ai.pages.dev`. The first API request creates the database and loads the lessons. Check `https://presidentlouie-ai.pages.dev/api/health`.
+Railway variables: `NODE_ENV=production`, `LOUIE_DATA_DIR=/data` (mount the volume at `/data`), `APP_SECRET`, `OWNER_USERNAME`, `OWNER_PASSWORD`, `OWNER_RECOVERY_CODE`. On Git Bash, write path values with `MSYS2_ARG_CONV_EXCL='*'` so `/data` is not turned into a Windows path.
 
-Notes: `cloudflare/sql-wasm.wasm` is a copy of the `sql.js` WASM file (run `node scripts/build-cf-wasm.mjs` to refresh it). The **Workers Paid plan ($5/month) is required**. Cloudflare Workers Free gives only 10 ms of CPU per request, with no promise above that. Owner login (bcrypt password check) and database saves need more CPU, so on the Free plan many requests fail with `exceededCpu` (Error 1101/1102 or a 503 from the Pages Function). After upgrading the account to Workers Paid, deploy the Worker again so the new CPU limit (30 seconds by default) is set on the new version. Local test without Cloudflare: `npx wrangler dev -c cloudflare/api/wrangler.toml` in one terminal and `npx wrangler pages dev` in another. Local test secrets go in `cloudflare/api/.dev.vars` (ignored by git).
+The older Cloudflare Worker files (`cloudflare/api/worker.mjs`, `cloudflare/api/wrangler.toml`, `cloudflare/sql-wasm.wasm`, `scripts/build-cf-wasm.mjs`) stay in the repo as an optional paid-plan path; they are not part of the live free site.
 
 ---
 
@@ -197,9 +194,10 @@ src/               React + Vite web client
 electron/          main.cjs + preload.cjs (desktop shell, loopback audio, floating window, tray)
 netlify.toml       Netlify build, /api redirect to the function, and single-page app redirect
 netlify/functions/api.mjs  Netlify Function wrapper: Express + SQLite file kept in Netlify Blobs
-cloudflare/        Cloudflare API Worker (worker.mjs, wrangler.toml) + sql-wasm.wasm copy
-functions/api/[[path]].js  Cloudflare Pages Function: forwards /api/* to the API Worker
-wrangler.toml      Cloudflare Pages config (presidentlouie-ai) with the API service binding
+Dockerfile         Container image for Railway (Node 24, builds dist/, runs server/index.js)
+cloudflare/        Optional paid-plan Cloudflare API Worker (worker.mjs, wrangler.toml) + sql-wasm.wasm
+functions/api/[[path]].js  Cloudflare Pages Function: forwards /api/* to API_ORIGIN (Railway)
+wrangler.toml      Cloudflare Pages config (presidentlouie-ai) with API_ORIGIN
 scripts/build-cf-wasm.mjs  Copies sql.js WASM into cloudflare/sql-wasm.wasm
 render.yaml        Render Blueprint (web service with a 1 GB disk)
 tests/api-test.mjs End-to-end API test (136 checks)

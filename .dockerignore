@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+release
+.git
+.wrangler
+.netlify
+.env
+.dev.vars
+*.log
