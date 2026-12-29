@@ -7,5 +7,14 @@ export async function onRequest(context) {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
     });
   }
-  return context.env.API.fetch(context.request);
+  try {
+    return await context.env.API.fetch(context.request);
+  } catch (err) {
+    // The Worker can be stopped before it answers (for example when it runs out of CPU time).
+    console.error('[pages-api] API Worker failed:', err?.message || err);
+    return new Response(JSON.stringify({ error: 'The API is unavailable right now. Please try again in a moment.' }), {
+      status: 503,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    });
+  }
 }

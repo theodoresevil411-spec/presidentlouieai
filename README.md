@@ -79,7 +79,7 @@ npx wrangler pages deploy
 
 Open `https://presidentlouie-ai.pages.dev`. The first API request creates the database and loads the lessons. Check `https://presidentlouie-ai.pages.dev/api/health`.
 
-Notes: `cloudflare/sql-wasm.wasm` is a copy of the `sql.js` WASM file (run `node scripts/build-cf-wasm.mjs` to refresh it). Workers on the Free plan allow only 10 ms of CPU per request; the first request (bcrypt owner seeding) and large database saves can pass that, so a Workers Paid plan ($5/month) may be needed. Local test without Cloudflare: `npx wrangler dev -c cloudflare/api/wrangler.toml` in one terminal and `npx wrangler pages dev` in another. Local test secrets go in `cloudflare/api/.dev.vars` (ignored by git).
+Notes: `cloudflare/sql-wasm.wasm` is a copy of the `sql.js` WASM file (run `node scripts/build-cf-wasm.mjs` to refresh it). The **Workers Paid plan ($5/month) is required**. Cloudflare Workers Free gives only 10 ms of CPU per request, with no promise above that. Owner login (bcrypt password check) and database saves need more CPU, so on the Free plan many requests fail with `exceededCpu` (Error 1101/1102 or a 503 from the Pages Function). After upgrading the account to Workers Paid, deploy the Worker again so the new CPU limit (30 seconds by default) is set on the new version. Local test without Cloudflare: `npx wrangler dev -c cloudflare/api/wrangler.toml` in one terminal and `npx wrangler pages dev` in another. Local test secrets go in `cloudflare/api/.dev.vars` (ignored by git).
 
 ---
 
