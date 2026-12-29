@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock, Copy, Layers, Lock, PlayCircle, RotateCcw, Sparkles, Target, BookOpen, Zap, GraduationCap, Map as MapIcon, PenLine, Shuffle, Lightbulb,
+  ArrowLeft, ArrowRight, CheckCircle2, Circle, Clock, Copy, Layers, Lock, PlayCircle, RotateCcw, Sparkles, Target, BookOpen, Zap, GraduationCap, Map as MapIcon, PenLine, Shuffle, Lightbulb, Gauge, XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { get, cx } from '../lib/api';
+import { get, post, cx } from '../lib/api';
 import { Badge, ErrorBox, Loading, ProgressBar, ScoreRing } from '../components/UI';
 import { PACK_ICONS, toneOf, diffTone, statusOf, packPlanMarkdown, type PackData, type PackLesson, type PackTerm } from '../lib/pack-ui';
 import { copyToClipboard } from '../lib/scaling';
@@ -130,6 +130,8 @@ export function PackDetailPage() {
             </section>
           ))}
 
+          <PackChallenge packId={pack.id} color={tone.color} soft={tone.soft} />
+
           {pack.terms && pack.terms.length > 0 && (
             <section className="card pack-flash">
               <div className="card-head"><div><div className="eyebrow"><Lightbulb size={12} /> Glossary flashcards</div><h2>Key terms in this pack</h2></div><span className="tiny muted">{pack.terms.length} terms · tap a card to flip</span></div>
@@ -224,6 +226,108 @@ export function PackDetailPage() {
         </aside>
       </div>
     </div>
+  );
+}
+
+interface ChallengeQ { key: string; lessonTitle: string; category: string; question: string; options: string[] }
+
+function PackChallenge({ packId, color, soft }: { packId: string; color: string; soft: string }) {
+  const [phase, setPhase] = useState<'idle' | 'loading' | 'quiz' | 'done'>('idle');
+  const [questions, setQuestions] = useState<ChallengeQ[]>([]);
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [feedback, setFeedback] = useState<{ correct: boolean; correctChoice: number; explain: string } | null>(null);
+  const [score, setScore] = useState(0);
+  const [error, setError] = useState('');
+  const letters = ['A', 'B', 'C', 'D'];
+  const q = questions[idx] || null;
+
+  const start = async () => {
+    setPhase('loading'); setError(''); setScore(0); setIdx(0); setSelected(null); setFeedback(null);
+    try {
+      const d = await get<{ questions: ChallengeQ[] }>(`/api/packs/${packId}/challenge`);
+      setQuestions(d.questions || []);
+      setPhase('quiz');
+    } catch (e: any) {
+      setError(e.message || 'Could not load the pack challenge.'); setPhase('idle');
+    }
+  };
+  const check = async () => {
+    if (!q || selected === null || checking || feedback) return;
+    setChecking(true);
+    try {
+      const r = await post<{ correct: boolean; correctChoice: number; explain: string }>(`/api/packs/${packId}/challenge/check`, { key: q.key, choice: selected });
+      setFeedback(r);
+      if (r.correct) setScore((s) => s + 1);
+    } catch (e: any) { setError(e.message || 'Could not check that answer.'); }
+    finally { setChecking(false); }
+  };
+  const next = () => {
+    if (idx >= questions.length - 1) { setPhase('done'); return; }
+    setIdx((i) => i + 1); setSelected(null); setFeedback(null);
+  };
+
+  return (
+    <section className="card pack-challenge">
+      <div className="card-head">
+        <div><div className="eyebrow"><Gauge size={12} /> Pack Challenge</div><h2>Quiz yourself on this pack</h2></div>
+        {phase === 'idle' && <button type="button" className="btn btn-primary btn-sm" onClick={() => void start()}><Gauge size={14} /> Start challenge</button>}
+      </div>
+      {phase === 'idle' && (
+        <p className="small muted">Up to 10 questions pulled from the lessons in this pack. New questions each time, with instant feedback and a short explanation.</p>
+      )}
+      {error && <div className="tiny accent-red">{error}</div>}
+      {phase === 'loading' && <div className="small muted">Picking questions…</div>}
+      {phase === 'quiz' && q && (
+        <div className="pack-challenge-body">
+          <div className="row between wrap gap-8">
+            <span className="tiny muted">Question {idx + 1} of {questions.length} · {q.lessonTitle}</span>
+            <span className="tiny" style={{ color }}>Score {score}/{idx + (feedback ? 1 : 0)}</span>
+          </div>
+          <div className="pack-challenge-bar"><span style={{ width: `${((idx + (feedback ? 1 : 0)) / questions.length) * 100}%`, background: color }} /></div>
+          <h3 className="pack-challenge-q">{q.question}</h3>
+          <div className="pack-challenge-opts">
+            {q.options.map((opt, oi) => {
+              let cls = '';
+              if (feedback) { if (oi === feedback.correctChoice) cls = 'right'; else if (oi === selected) cls = 'wrong'; }
+              else if (selected === oi) cls = 'picked';
+              return (
+                <button key={oi} type="button" className={cx('pack-challenge-opt', cls)} style={selected === oi && !feedback ? { borderColor: color, background: soft } : undefined}
+                  onClick={() => { if (!feedback) setSelected(oi); }} disabled={Boolean(feedback) || checking}>
+                  <span className="pack-challenge-letter">{letters[oi]}</span><span>{opt}</span>
+                </button>
+              );
+            })}
+          </div>
+          {feedback && (
+            <div className={cx('pack-challenge-feedback', feedback.correct ? 'right' : 'wrong')}>
+              <strong className="row gap-6">{feedback.correct ? <CheckCircle2 size={15} /> : <XCircle size={15} />}{feedback.correct ? 'Correct!' : `Not quite. The answer is ${letters[feedback.correctChoice]}.`}</strong>
+              {feedback.explain && <div className="small muted mt-4">{feedback.explain}</div>}
+            </div>
+          )}
+          <div className="row gap-8 mt-8">
+            {!feedback ? (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void check()} disabled={selected === null || checking}><CheckCircle2 size={14} /> Check answer</button>
+            ) : (
+              <button type="button" className="btn btn-primary btn-sm" onClick={next}>{idx >= questions.length - 1 ? 'See my score' : 'Next question'} <ArrowRight size={14} /></button>
+            )}
+            <button type="button" className="link-btn" onClick={() => setPhase('idle')}>Stop</button>
+          </div>
+        </div>
+      )}
+      {phase === 'done' && (
+        <div className="pack-challenge-done">
+          <div className="pack-challenge-score" style={{ color }}>{score}/{questions.length}</div>
+          <strong>{score === questions.length ? 'Perfect round!' : score >= questions.length * 0.7 ? 'Strong work.' : 'Keep practicing.'}</strong>
+          <span className="small muted">You answered {Math.round((score / Math.max(1, questions.length)) * 100)}% of the pack questions correctly.</span>
+          <div className="row gap-8 wrap">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void start()}><RotateCcw size={14} /> New challenge</button>
+            <Link to="/skill-quiz" className="btn btn-ghost btn-sm"><Gauge size={14} /> Full Skill Quiz</Link>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

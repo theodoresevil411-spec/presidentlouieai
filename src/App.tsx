@@ -25,6 +25,7 @@ import { DeveloperMode } from './pages/DeveloperMode';
 import { FloatingAssistant } from './pages/FloatingAssistant';
 import { SkillLevelPage } from './pages/SkillLevelPage';
 import { SkillQuizPage } from './pages/SkillQuizPage';
+import { DebateTimerPage } from './pages/DebateTimerPage';
 import { Spinner } from './components/UI';
 import { EagleEmblem } from './components/Logo';
 import { ShieldAlert } from 'lucide-react';
@@ -77,6 +78,7 @@ export default function App() {
           <Route path="/teachmap" element={<TeachMapPage />} />
           <Route path="/whiteboard" element={<WhiteboardPage />} />
           <Route path="/skill-quiz" element={<SkillQuizPage />} />
+          <Route path="/timer" element={<DebateTimerPage />} />
           <Route path="/analyzer" element={<DebateAnalyzerPage />} />
           <Route path="/generator" element={<ResponseGeneratorPage />} />
           <Route path="/live" element={<LiveDebatePage />} />

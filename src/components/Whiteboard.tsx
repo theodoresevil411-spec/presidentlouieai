@@ -131,7 +131,9 @@ export function Whiteboard({ elements, view = BASE_VIEW, setView, tool = 'pen', 
     }
     if (st.tool === 'pen' || st.tool === 'highlighter') {
       dragRef.current = { mode: 'draw' };
-      setDraft({ id: 'draft', type: st.tool === 'highlighter' ? 'highlight' : 'path', points: [wp], color: st.color, width: st.tool === 'highlighter' ? 22 : st.strokeWidth, opacity: st.tool === 'highlighter' ? 0.34 : 1, anim: 1 });
+      const startPt: any = { x: wp.x, y: wp.y };
+      if (e.pointerType === 'pen') startPt.p = Math.max(0.05, Math.min(1, e.pressure || 0.5));
+      setDraft({ id: 'draft', type: st.tool === 'highlighter' ? 'highlight' : 'path', points: [startPt], color: st.color, width: st.tool === 'highlighter' ? 22 : st.strokeWidth, opacity: st.tool === 'highlighter' ? 0.34 : 1, anim: 1 });
       return;
     }
     // shapes
@@ -175,7 +177,9 @@ export function Whiteboard({ elements, view = BASE_VIEW, setView, tool = 'pen', 
         if (!cur) return cur; const pts = cur.points || []; const last = pts[pts.length - 1];
         const minDist = 1.6 / Math.max(0.3, (st.view.zoom || 1) * 0.8);
         if (last && Math.hypot(wp.x - last.x, wp.y - last.y) < minDist) return cur;
-        return { ...cur, points: [...pts, { x: Math.round(wp.x * 10) / 10, y: Math.round(wp.y * 10) / 10 }] };
+        const nextPt: any = { x: Math.round(wp.x * 10) / 10, y: Math.round(wp.y * 10) / 10 };
+        if (e.pointerType === 'pen') nextPt.p = Math.round(Math.max(0.05, Math.min(1, e.pressure || 0.5)) * 100) / 100;
+        return { ...cur, points: [...pts, nextPt] };
       });
     } else if (drag.mode === 'shape') {
       const s = drag.start; const p = snapPt(wp, st.snap);
@@ -244,6 +248,9 @@ export function Whiteboard({ elements, view = BASE_VIEW, setView, tool = 'pen', 
       )}
       {!readOnly && hoverWorld && (tool === 'pen' || tool === 'highlighter') && (
         <span className="wb-cursor-dot" style={{ left: hoverWorld.x * transform.scale + transform.offsetX, top: hoverWorld.y * transform.scale + transform.offsetY, width: tool === 'highlighter' ? 22 * transform.scale : strokeWidth * transform.scale, height: tool === 'highlighter' ? 22 * transform.scale : strokeWidth * transform.scale, background: tool === 'highlighter' ? hexA(color, 0.3) : color }} />
+      )}
+      {!readOnly && hoverWorld && tool === 'eraser' && (
+        <span className="wb-eraser-cursor" style={{ left: hoverWorld.x * transform.scale + transform.offsetX, top: hoverWorld.y * transform.scale + transform.offsetY, width: Math.max(18, 26 * transform.scale), height: Math.max(18, 26 * transform.scale) }} />
       )}
     </div>
   );

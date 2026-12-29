@@ -123,17 +123,40 @@ export function drawElement(ctx: CanvasRenderingContext2D, el: WBElement) {
   } else if (el.type === 'path' || el.type === 'highlight') {
     const pts = el.points || [];
     if (pts.length > 1) {
-      ctx.lineWidth = el.type === 'highlight' ? 22 : (el.width || 4);
-      if (el.type === 'highlight') { ctx.globalAlpha = (el.opacity ?? 0.34); ctx.lineCap = 'round'; }
-      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
       const count = Math.max(1, Math.floor(pts.length * ease));
-      for (let i = 1; i < count; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      const visible = pts.slice(0, count).map((p: any) => ({ x: p.x, y: p.y, p: p.p }));
       if (anim < 1 && count < pts.length) {
-        const prev = pts[count - 1], next = pts[count]; const frac = (pts.length * ease) - count;
-        ctx.lineTo(prev.x + (next.x - prev.x) * frac, prev.y + (next.y - prev.y) * frac);
+        const prev = pts[count - 1] as any, next = pts[count] as any; const frac = (pts.length * ease) - count;
+        visible.push({ x: prev.x + (next.x - prev.x) * frac, y: prev.y + (next.y - prev.y) * frac, p: prev.p });
       }
-      ctx.stroke();
-      if (el.type === 'path' && count === 1 && pts.length >= 2) { ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, (el.width || 4) / 2, 0, Math.PI * 2); ctx.fill(); }
+      const baseWidth = el.type === 'highlight' ? 22 : (el.width || 4);
+      const hasP = el.type === 'path' && visible.some((p) => typeof p.p === 'number');
+      const avgP = hasP ? visible.reduce((n, p) => n + (typeof p.p === 'number' ? p.p : 0.5), 0) / visible.length : 0.5;
+      ctx.lineWidth = hasP ? baseWidth * (0.5 + 0.8 * avgP) : baseWidth;
+      if (el.type === 'highlight') { ctx.globalAlpha = (el.opacity ?? 0.34); ctx.lineCap = 'round'; }
+      if (visible.length >= 2) {
+        // Smooth the stroke with midpoint quadratic curves so freehand lines look clean.
+        ctx.beginPath();
+        ctx.moveTo(visible[0].x, visible[0].y);
+        for (let i = 1; i < visible.length - 1; i++) {
+          const mx = (visible[i].x + visible[i + 1].x) / 2;
+          const my = (visible[i].y + visible[i + 1].y) / 2;
+          ctx.quadraticCurveTo(visible[i].x, visible[i].y, mx, my);
+        }
+        const last = visible[visible.length - 1];
+        ctx.lineTo(last.x, last.y);
+        ctx.stroke();
+        // Pen pressure adds tapered ink: thick where the pen presses hard, thin where it lifts.
+        if (hasP) {
+          for (const p of visible) {
+            const press = typeof p.p === 'number' ? p.p : 0.5;
+            const r = Math.max(0.4, (baseWidth * (0.3 + 0.85 * press)) / 2);
+            ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if (visible.length === 1) {
+        ctx.beginPath(); ctx.arc(visible[0].x, visible[0].y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
   ctx.restore();
@@ -205,9 +228,9 @@ function distToSegment(px: number, py: number, x1: number, y1: number, x2: numbe
 }
 
 export function exportPNG(elements: WBElement[], filename = 'president-louie-diagram.png') {
-  const canvas = document.createElement('canvas'); canvas.width = 1600; canvas.height = 1000;
+  const canvas = document.createElement('canvas'); canvas.width = 2000; canvas.height = 1250;
   const ctx = canvas.getContext('2d'); if (!ctx) return;
-  drawBoard(ctx, elements, 1600, 1000, { zoom: 1, panX: 0, panY: 0 }, { grid: true, background: true });
+  drawBoard(ctx, elements, 2000, 1250, { zoom: 1, panX: 0, panY: 0 }, { grid: true, background: true });
   canvas.toBlob((blob) => {
     if (!blob) return; const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1200);
   }, 'image/png');

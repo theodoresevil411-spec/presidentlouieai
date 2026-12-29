@@ -1,4 +1,4 @@
-import { Zap, Swords, Scale, BookOpen, Layers, Eye, Heart, Landmark, Brain, MessageSquare, Sun, Palette, Atom, Mic, Search, Trophy } from 'lucide-react';
+import { Zap, Swords, Scale, BookOpen, Layers, Eye, Heart, Landmark, Brain, MessageSquare, Sun, Palette, Atom, Mic, Search, Trophy, Cpu, Orbit } from 'lucide-react';
 
 export interface PackLesson {
   id: string; title: string; subtitle?: string; description?: string; difficulty: string; branch?: string; branchColor?: string;
@@ -29,6 +29,7 @@ export const PACK_ICONS: Record<string, any> = {
   zap: Zap, swords: Swords, scale: Scale, book: BookOpen, layers: Layers,
   eye: Eye, heart: Heart, landmark: Landmark, brain: Brain, message: MessageSquare,
   sun: Sun, palette: Palette, atom: Atom, mic: Mic, search: Search, trophy: Trophy,
+  cpu: Cpu, orbit: Orbit,
 };
 
 export const PACK_TONES: Record<string, { color: string; soft: string; grad: string }> = {

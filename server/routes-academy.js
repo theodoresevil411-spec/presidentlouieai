@@ -177,6 +177,49 @@ export function registerAcademyRoutes(app) {
     res.json({ pack: buildPackPayload(pack, packSummaries(req)) });
   });
 
+  // Pack Challenge: pulls quiz questions from the lessons inside one pack.
+  const packChallengePool = (pack) => {
+    const pool = [];
+    for (const lessonId of pack.lessons) {
+      const row = get('SELECT * FROM lessons WHERE id = ?', lessonId);
+      if (!row) continue;
+      const quiz = loadLessonFull(row).content?.quiz || [];
+      quiz.forEach((q, i) => {
+        if (!q || !q.question || !Array.isArray(q.options) || q.options.length < 2 || !Number.isInteger(q.answer)) return;
+        pool.push({
+          key: `${lessonId}:${i}`, lessonId, lessonTitle: row.title, category: row.branch || 'General',
+          question: q.question, options: q.options.slice(0, 4), answer: q.answer, explain: q.explain || '',
+        });
+      });
+    }
+    return pool;
+  };
+
+  app.get('/api/packs/:id/challenge', authMiddleware, (req, res) => {
+    const pack = findPack(req.params.id);
+    if (!pack) return res.status(404).json({ error: 'Pack not found.' });
+    const pool = packChallengePool(pack).map((q, idx) => ({ ...q, _order: idx }));
+    if (pool.length < 3) return res.status(400).json({ error: 'This pack does not have enough quiz questions for a challenge yet.' });
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const size = Math.min(10, pool.length);
+    const questions = pool.slice(0, size).map((q) => ({ key: q.key, lessonTitle: q.lessonTitle, category: q.category, question: q.question, options: q.options }));
+    res.json({ pack: { id: pack.id, title: pack.title }, total: questions.length, questions });
+  });
+
+  app.post('/api/packs/:id/challenge/check', authMiddleware, (req, res) => {
+    const pack = findPack(req.params.id);
+    if (!pack) return res.status(404).json({ error: 'Pack not found.' });
+    const key = String(req.body?.key || '');
+    const choice = req.body?.choice;
+    if (!Number.isInteger(choice) || choice < 0 || choice > 3) return res.status(400).json({ error: 'Choice must be 0, 1, 2, or 3.' });
+    const item = packChallengePool(pack).find((q) => q.key === key);
+    if (!item) return res.status(400).json({ error: 'That question is not part of this pack challenge.' });
+    res.json({ correct: choice === item.answer, correctChoice: item.answer, explain: item.explain, lessonTitle: item.lessonTitle });
+  });
+
   app.get('/api/lessons/:id', authMiddleware, (req, res) => {
     try {
       const item = lessonRowWithAccess(req, req.params.id);

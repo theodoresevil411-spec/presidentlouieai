@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, BookOpen, Flame, Trophy, Target, ScanSearch, Sparkles, Swords, PenTool, Radio, Library, MessageSquare, Mic, Square, Send, CheckCircle2, Circle, Clock, GraduationCap, Monitor, Zap, Crown, Download, Layers, Gauge,
+  ArrowRight, BookOpen, Flame, Trophy, Target, ScanSearch, Sparkles, Swords, PenTool, Radio, Library, MessageSquare, Mic, Square, Send, CheckCircle2, Circle, Clock, GraduationCap, Monitor, Zap, Crown, Download, Layers, Gauge, Timer,
 } from 'lucide-react';
 import { DESKTOP_DOWNLOAD_URL, isMobileDevice } from '../lib/device';
 import { useApp } from '../context/AppContext';
@@ -170,6 +170,7 @@ export function HomePage() {
               )}
               <Link to="/powerscaling" className="tool-tile"><span className="tool-ico cyan"><Zap size={20} /></span><strong>Scaling Lab</strong><span className="tiny muted">Feat calculators, tier ladder, verdict builder</span></Link>
               <Link to="/packs" className="tool-tile"><span className="tool-ico gold"><Layers size={20} /></span><strong>Learning Packs</strong><span className="tiny muted">PowerScaler, Fiction Debater, and more</span></Link>
+              <Link to="/timer" className="tool-tile"><span className="tool-ico green"><Timer size={20} /></span><strong>Debate Timer</strong><span className="tiny muted">Timed rounds, sound cues, random motions</span></Link>
               <Link to="/arguments" className="tool-tile"><span className="tool-ico cyan"><Library size={20} /></span><strong>Argument Builder</strong><span className="tiny muted">Build, test, and save arguments</span></Link>
             </div>
           </div>

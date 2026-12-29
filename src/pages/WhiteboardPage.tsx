@@ -23,6 +23,50 @@ const TOOLS: { id: WBTool; label: string; icon: any; hint: string }[] = [
 ];
 const WIDTHS = [2, 4, 6, 10, 14];
 
+const WB_TEMPLATES: { id: string; name: string; hint: string; elements: WBElement[] }[] = [
+  {
+    id: 'argument-map', name: 'Argument Map', hint: 'Premises, arrows, and a conclusion box.',
+    elements: [
+      { id: 'tpl-a-title', type: 'text', x: 60, y: 36, text: 'ARGUMENT MAP', color: '#f4f7ff', size: 32, weight: 700, font: 'display', width: 500 },
+      { id: 'tpl-a-p1', type: 'rect', x: 60, y: 110, w: 320, h: 78, color: '#4d8dff', fill: 'rgba(77,141,255,.09)', width: 3, radius: 14 },
+      { id: 'tpl-a-t1', type: 'text', x: 82, y: 130, text: 'P1: First reason', color: '#f4f7ff', size: 24, weight: 600, width: 280 },
+      { id: 'tpl-a-p2', type: 'rect', x: 60, y: 220, w: 320, h: 78, color: '#4d8dff', fill: 'rgba(77,141,255,.09)', width: 3, radius: 14 },
+      { id: 'tpl-a-t2', type: 'text', x: 82, y: 240, text: 'P2: Second reason', color: '#f4f7ff', size: 24, weight: 600, width: 280 },
+      { id: 'tpl-a-a1', type: 'arrow', x: 380, y: 149, x2: 540, y2: 208, color: '#f2c14e', width: 4 },
+      { id: 'tpl-a-a2', type: 'arrow', x: 380, y: 259, x2: 540, y2: 208, color: '#f2c14e', width: 4 },
+      { id: 'tpl-a-c', type: 'rect', x: 540, y: 168, w: 380, h: 86, color: '#42d392', fill: 'rgba(66,211,146,.09)', width: 3, radius: 14 },
+      { id: 'tpl-a-tc', type: 'text', x: 562, y: 190, text: 'Conclusion: main claim', color: '#42d392', size: 25, weight: 700, width: 340 },
+    ],
+  },
+  {
+    id: 'debate-flow', name: 'Debate Flow', hint: 'Pro and con columns with a clash line.',
+    elements: [
+      { id: 'tpl-d-title', type: 'text', x: 60, y: 36, text: 'DEBATE FLOW', color: '#f4f7ff', size: 32, weight: 700, font: 'display', width: 500 },
+      { id: 'tpl-d-pro', type: 'rect', x: 60, y: 110, w: 390, h: 420, color: '#42d392', fill: 'rgba(66,211,146,.05)', width: 3, radius: 16 },
+      { id: 'tpl-d-prot', type: 'text', x: 84, y: 130, text: 'PRO', color: '#42d392', size: 28, weight: 700, font: 'display', width: 200 },
+      { id: 'tpl-d-con', type: 'rect', x: 550, y: 110, w: 390, h: 420, color: '#ff4d5a', fill: 'rgba(255,77,90,.05)', width: 3, radius: 16 },
+      { id: 'tpl-d-cont', type: 'text', x: 574, y: 130, text: 'CON', color: '#ff4d5a', size: 28, weight: 700, font: 'display', width: 200 },
+      { id: 'tpl-d-clash', type: 'line', x: 500, y: 100, x2: 500, y2: 545, color: '#f2c14e', width: 3, dash: [10, 8] },
+      { id: 'tpl-d-c1', type: 'text', x: 84, y: 190, text: 'Claim:\n\nImpact:', color: '#f4f7ff', size: 23, weight: 500, width: 330 },
+      { id: 'tpl-d-c2', type: 'text', x: 574, y: 190, text: 'Claim:\n\nImpact:', color: '#f4f7ff', size: 23, weight: 500, width: 330 },
+    ],
+  },
+  {
+    id: 'compare', name: 'Compare & Contrast', hint: 'Two ideas side by side with a verdict box.',
+    elements: [
+      { id: 'tpl-c-title', type: 'text', x: 60, y: 36, text: 'COMPARE & CONTRAST', color: '#f4f7ff', size: 32, weight: 700, font: 'display', width: 600 },
+      { id: 'tpl-c-b1', type: 'rect', x: 60, y: 110, w: 370, h: 270, color: '#4d8dff', fill: 'rgba(77,141,255,.06)', width: 3, radius: 16 },
+      { id: 'tpl-c-b2', type: 'rect', x: 550, y: 110, w: 370, h: 270, color: '#a78bfa', fill: 'rgba(167,139,250,.06)', width: 3, radius: 16 },
+      { id: 'tpl-c-t1', type: 'text', x: 84, y: 132, text: 'Idea A', color: '#4d8dff', size: 26, weight: 700, width: 300 },
+      { id: 'tpl-c-t2', type: 'text', x: 574, y: 132, text: 'Idea B', color: '#a78bfa', size: 26, weight: 700, width: 300 },
+      { id: 'tpl-c-vs', type: 'ellipse', x: 455, y: 205, w: 70, h: 70, color: '#f2c14e', width: 4 },
+      { id: 'tpl-c-vst', type: 'text', x: 471, y: 222, text: 'VS', color: '#f2c14e', size: 22, weight: 700, font: 'display', width: 60 },
+      { id: 'tpl-c-v', type: 'rect', x: 60, y: 425, w: 860, h: 120, color: '#42d392', fill: 'rgba(66,211,146,.07)', width: 3, radius: 16 },
+      { id: 'tpl-c-vt', type: 'text', x: 84, y: 450, text: 'Verdict: which view wins and why?', color: '#42d392', size: 26, weight: 600, width: 780 },
+    ],
+  },
+];
+
 function labelFor(action?: WBAction) {
   if (!action) return 'Edit';
   if (action.type === 'add') return `Add ${action.el?.type || 'element'}`;
@@ -106,6 +150,11 @@ export function WhiteboardPage() {
       const target = e.target as HTMLElement; if (target && ['INPUT', 'TEXTAREA'].includes(target.tagName)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        const keys: Record<string, WBTool> = { p: 'pen', h: 'highlighter', e: 'eraser', t: 'text', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', v: 'hand' };
+        const next = keys[e.key.toLowerCase()];
+        if (next) { setTool(next); if (replay.active) setReplay({ active: false, index: 0, playing: false }); }
+      }
     };
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey);
   });
@@ -136,6 +185,16 @@ export function WhiteboardPage() {
     toast('New blank diagram ready.', 'info');
   };
   const resetBoard = () => { setConfirmClear(false); handleChange([], { type: 'clear' }); setReplay({ active: false, index: 0, playing: false }); toast('Board cleared. Undo brings it back.', 'info'); };
+  const applyTemplate = (tmpl: (typeof WB_TEMPLATES)[number]) => {
+    const els = tmpl.elements.map((e) => ({ ...e, anim: 1 }));
+    setUndoStack((s) => [...s.slice(-59), elementsRef.current]);
+    setRedoStack([]);
+    setElements(els);
+    setSteps([{ elements: els, label: `Template: ${tmpl.name}`, at: new Date().toISOString() }]);
+    setView(BASE_VIEW);
+    setReplay({ active: false, index: 0, playing: false });
+    toast(`${tmpl.name} template loaded. Undo brings back your last board.`, 'success');
+  };
 
   const openDiagram = async (id: string) => {
     try {
@@ -335,6 +394,16 @@ export function WhiteboardPage() {
               )}
             </div>
           </div>
+          <div className="card wb-template-card">
+            <div className="card-head"><div><div className="eyebrow">Templates</div><h3>Start from a clean layout</h3></div><span className="tiny muted">Loads instantly · Undo restores your old board</span></div>
+            <div className="wb-template-grid">
+              {WB_TEMPLATES.map((t) => (
+                <button key={t.id} className="wb-template-btn" onClick={() => applyTemplate(t)}>
+                  <strong>{t.name}</strong><span className="tiny muted">{t.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="card wb-hint-card">
             <strong className="small">How to use the studio</strong>
             <div className="wb-hint-grid small muted">
@@ -344,6 +413,8 @@ export function WhiteboardPage() {
               <span><b>Move:</b> choose Pan (or use the Hand tool), then drag the board.</span>
               <span><b>Replay:</b> every add, erase, and clear is recorded. Press Replay to step through the build.</span>
               <span><b>Save for lessons:</b> saved diagrams keep their frames, so the replay works again later.</span>
+              <span><b>Shortcuts:</b> P pen · H highlight · E eraser · T text · L line · A arrow · R rectangle · O ellipse · V pan · Ctrl+Z undo.</span>
+              <span><b>Stylus:</b> with a drawing pen, strokes get thicker when you press harder.</span>
             </div>
           </div>
         </div>
