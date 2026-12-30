@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { APP_SECRET, COOKIE_NAME, IS_PROD, IS_DESKTOP_SERVER } from './config.js';
-import { get, run, now, logActivity } from './db.js';
+import { get, all, run, tx, now, logActivity } from './db.js';
 import { ensureSettings } from './seed.js';
 
 const attempts = new Map();
@@ -225,6 +225,34 @@ export function registerAuthRoutes(app) {
     } catch (err) {
       req.logError?.('auth', err);
       res.status(500).json({ error: 'Could not generate a recovery code.' });
+    }
+  });
+
+  // A student can erase their own account and all stored data. The owner account stays.
+  app.delete('/api/auth/account', authMiddleware, (req, res) => {
+    try {
+      if (!rateLimit(req, res, 'delete-account', String(req.user.id), 6)) return;
+      if (req.user.role === 'owner') return res.status(403).json({ error: 'The owner account cannot be deleted here.' });
+      const password = String(req.body?.password || '');
+      if (!password || !bcrypt.compareSync(password, req.user.password_hash)) return res.status(401).json({ error: 'Password is incorrect.' });
+      const uid = req.user.id;
+      tx(() => {
+        for (const conv of all('SELECT id FROM conversations WHERE user_id = ?', uid)) {
+          run('DELETE FROM messages WHERE conversation_id = ?', conv.id);
+        }
+        for (const table of ['conversations', 'user_settings', 'progress', 'unlocks', 'saved_items', 'diagrams', 'debates', 'practice_sessions', 'achievements', 'presence', 'activity_log', 'ai_usage', 'command_log']) {
+          run(`DELETE FROM ${table} WHERE user_id = ?`, uid);
+        }
+        run('UPDATE lessons SET created_by = NULL WHERE created_by = ?', uid);
+        run('UPDATE announcements SET created_by = NULL WHERE created_by = ?', uid);
+        run('UPDATE unlocks SET granted_by = NULL WHERE granted_by = ?', uid);
+        run('DELETE FROM users WHERE id = ?', uid);
+      });
+      clearSession(res);
+      res.json({ ok: true, notice: 'Your account and stored data were deleted.' });
+    } catch (err) {
+      req.logError?.('auth', err);
+      res.status(500).json({ error: 'Could not delete the account.' });
     }
   });
 

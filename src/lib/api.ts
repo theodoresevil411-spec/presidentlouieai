@@ -38,7 +38,7 @@ export function get<T = any>(path: string): Promise<T> { return api<T>(path); }
 export function post<T = any>(path: string, body: any = {}): Promise<T> { return api<T>(path, { method: 'POST', body }); }
 export function put<T = any>(path: string, body: any = {}): Promise<T> { return api<T>(path, { method: 'PUT', body }); }
 export function patch<T = any>(path: string, body: any = {}): Promise<T> { return api<T>(path, { method: 'PATCH', body }); }
-export function del<T = any>(path: string): Promise<T> { return api<T>(path, { method: 'DELETE' }); }
+export function del<T = any>(path: string, body?: any): Promise<T> { return api<T>(path, { method: 'DELETE', body }); }
 
 export function formatDate(iso?: string, withTime = false) {
   if (!iso) return '—';

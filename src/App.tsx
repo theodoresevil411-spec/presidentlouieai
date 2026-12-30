@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './context/AppContext';
 import { AppShell } from './components/AppShell';
@@ -36,6 +36,7 @@ const RapidFirePage = lazy(() => import('./pages/RapidFirePage').then((m) => ({ 
 const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
 const Big100Page = lazy(() => import('./pages/Big100Page').then((m) => ({ default: m.Big100Page })));
 const LogicLabPage = lazy(() => import('./pages/LogicLabPage').then((m) => ({ default: m.LogicLabPage })));
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 
 function LoadingScreen() {
   return <div className="boot-screen"><EagleEmblem size={80} /><div className="boot-title">PRESIDENT LOUIE AI</div><Spinner size={24} /><div className="muted">Preparing the command center…</div></div>;
@@ -72,6 +73,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/floating" element={<FloatingAssistant />} />
+      <Route path="/privacy" element={<Suspense fallback={null}><LegalPage kind="privacy" /></Suspense>} />
+      <Route path="/terms" element={<Suspense fallback={null}><LegalPage kind="terms" /></Suspense>} />
       <Route element={<Protected />}>
         <Route path="/welcome" element={<SkillLevelPage />} />
         <Route element={<AppShell />}>

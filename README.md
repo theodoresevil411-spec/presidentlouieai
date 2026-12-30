@@ -131,6 +131,12 @@ Costs: a Render instance with a persistent disk needs a paid plan (Starter). A f
 - **Live Debate**: desktop-only live listener (microphone + system audio capture, screen preview, live transcription, live analysis and rebuttal help). On the web, the page explains the desktop-only limits and keeps a text analyzer for testing.
 - **Practice Arena**: 8 distinct AI opponents with topics, sides, difficulty, rounds and a scorecard.
 
+**Public site**
+- **Share preview**: `index.html` has Open Graph and X/Twitter card tags with a 1200×630 image (`public/og-image.png`), so links show a title, text, and picture on Discord, X, iMessage, and other apps. `scripts/make-og-image.ps1` rebuilds the image from the Louie icon.
+- **Crawler and app files**: `public/robots.txt` points to `public/sitemap.xml` (home, Privacy, Terms). `public/site.webmanifest` lets phones install the site to the home screen. `public/_headers` adds Cloudflare Pages security headers (CSP, HSTS, frame and permission rules) and long caching for hashed assets.
+- **Privacy Policy and Terms of Use** (`/privacy`, `/terms`): plain-language pages open to everyone, linked from the sign-in page, the app footer, and Settings.
+- **Delete account**: any student can erase their account and all stored data from the Profile page by entering their password. The owner account cannot be deleted this way.
+
 **Workspace & extra tools (13)**
 Argument DNA, Opponent Simulation (Practice Arena), Knowledge Dependency Map, Argument Builder, Fallacy Detector, Premise Extractor, Cross-Examination Generator, Logic Lab (truth tables, validity checks, counterexamples), Debate Replay (in Debate History), Jargon Translator (in Knowledge Library), Argument Strength Tester, Achievements, Daily Challenges, plus the **Export Center** (JSON, Markdown, CSV downloads). Whiteboard Studio saves/loads boards, exports PNG/SVG, and supports replay.
 
@@ -206,8 +212,9 @@ functions/api/[[path]].js  Cloudflare Pages Function: forwards /api/* to API_ORI
 wrangler.toml      Cloudflare Pages config (presidentlouie-ai) with API_ORIGIN
 scripts/build-cf-wasm.mjs  Copies sql.js WASM into cloudflare/sql-wasm.wasm
 render.yaml        Render Blueprint (web service with a 1 GB disk)
-tests/api-test.mjs End-to-end API test (169 checks)
-public/            Louie artwork assets (original, cutout, icon)
+tests/api-test.mjs End-to-end API test (174 checks)
+scripts/make-og-image.ps1  Rebuilds public/og-image.png and the 192px / 180px app icons from the Louie icon
+public/            Louie artwork, og-image.png, robots.txt, sitemap.xml, site.webmanifest, _headers
 data/              SQLite database, .app_secret, backups (created at runtime; ignored by git)
 ```
 
@@ -223,9 +230,9 @@ With the server running on a **fresh** database (`data/` deleted before start) a
 OWNER_USERNAME=your-owner-name OWNER_PASSWORD=your-owner-password npm test
 ```
 
-The test covers: health and SPA fallback, registration rules, reserved owner name, duplicate usernames, login/logout, role and mode authorization (403 for students, owner-only API and developer API), whiteboard sync checksum parity, all owner commands, lesson mastery endpoints, the four tracks including the 32-lesson Metaphysics chain, all 23 lesson packs and pack challenges, Rapid Fire, Daily Paradox, Review Hub glossary data, local assistant quality, the Big 100 catalog and server-checked quiz, Logic Lab truth tables and validity checks, whiteboard save/load/update, every analyzer mode, generator + Speed Blitz, scorer, practice arena, live text analysis, library, jargon list, saved items, dashboard, achievements, debate history, JSON/Markdown export, settings, assistant chat, the 600-question adaptive Skill Quiz, truthful AI status, assistant reply links, session invalidation after password change or recovery, and unauthenticated rejection.
+The test covers: health and SPA fallback, registration rules, reserved owner name, duplicate usernames, login/logout, role and mode authorization (403 for students, owner-only API and developer API), whiteboard sync checksum parity, all owner commands, lesson mastery endpoints, the four tracks including the 32-lesson Metaphysics chain, all 23 lesson packs and pack challenges, Rapid Fire, Daily Paradox, Review Hub glossary data, local assistant quality, the Big 100 catalog and server-checked quiz, Logic Lab truth tables and validity checks, whiteboard save/load/update, every analyzer mode, generator + Speed Blitz, scorer, practice arena, live text analysis, library, jargon list, saved items, dashboard, achievements, debate history, JSON/Markdown export, settings, assistant chat, the 600-question adaptive Skill Quiz, truthful AI status, assistant reply links, session invalidation after password change or recovery, public crawler and share files, account deletion (password check, owner block, session clear, username reuse), and unauthenticated rejection.
 
-Current status: **169 passed, 0 failed**. Running the tests adds a test user, a test lesson and history records to the database; delete `data/` afterwards for a clean start.
+Current status: **174 passed, 0 failed**. Running the tests adds a test user, a test lesson and history records to the database; delete `data/` afterwards for a clean start.
 
 ---
 
@@ -237,6 +244,8 @@ Current status: **169 passed, 0 failed**. Running the tests adds a test user, a 
 - Secrets (JWT secret, AI keys) stay on the server. The app secret is generated and stored in `data/.app_secret` unless `APP_SECRET` is set.
 - Rate limiting on login/registration, Helmet security headers, 6 MB JSON limit, confirmed destructive actions, and no stack traces sent to clients.
 - Quiz answers are stripped from lesson payloads sent to students; grading happens on the server.
+- Public pages `/privacy` and `/terms` explain data use and site rules. A student can delete their own account and all stored data from the Profile page with their password; the owner account is blocked from this route.
+- `index.html` carries canonical, Open Graph, and Twitter card tags. `public/robots.txt`, `public/sitemap.xml`, `public/site.webmanifest`, and `public/_headers` (CSP matching Helmet, HSTS, nosniff, referrer and permission rules) cover the static Cloudflare Pages site.
 
 ## Reset data
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Settings as SettingsIcon, Volume2, VolumeX, Play, Save, Monitor, Cpu, Database, ShieldCheck, Crown, Terminal, UserRound, Download, CheckCircle2, Info, Radio, Mic, Palette, GraduationCap, Gauge } from 'lucide-react';
+import { Settings as SettingsIcon, Volume2, VolumeX, Play, Save, Monitor, Cpu, Database, ShieldCheck, Crown, Terminal, UserRound, Download, CheckCircle2, Info, Radio, Mic, Palette, GraduationCap, Gauge, FileText } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { cx, engineLabel } from '../lib/api';
 import { Badge, ConfirmDialog, ErrorBox, Loading, PageHeader, Segmented, Spinner } from '../components/UI';
@@ -114,7 +114,11 @@ export function SettingsPage() {
               <Link to="/arguments" className="tool-tile"><span className="tool-ico green"><Database size={19} /></span><strong>My Arguments</strong><span className="tiny muted">Manage saved arguments, notes, responses, and diagrams</span></Link>
               <Link to="/profile" className="tool-tile"><span className="tool-ico gold"><ShieldCheck size={19} /></span><strong>Account security</strong><span className="tiny muted">Change password or generate a new recovery code</span></Link>
             </div>
-            <div className="tiny muted mt-8">Saved data is stored in the application’s own SQLite database. To erase it, delete an individual item in My Arguments or Debate History. Owner backups are managed in Owner Panel.</div>
+            <div className="row gap-8 wrap mt-12">
+              <Link to="/privacy" className="chip"><ShieldCheck size={13} /> Privacy Policy</Link>
+              <Link to="/terms" className="chip"><FileText size={13} /> Terms of Use</Link>
+            </div>
+            <div className="tiny muted mt-8">Saved data is stored in the site’s own database. To erase one item, delete it in My Arguments or Debate History. To erase everything, delete your account on your Profile page. Owner backups are managed in Owner Panel.</div>
           </div>
 
           <div className="row gap-8 sticky-save">

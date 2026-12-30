@@ -51,6 +51,11 @@ async function main() {
   check('GET /api/health is 200 and ok', health.status === 200 && health.data?.ok === true, `status=${health.status}`);
   const spa = await anon.req('GET', '/learn');
   check('SPA fallback serves index.html for /learn', spa.status === 200 && String(spa.data).includes('<div id="root">'), `status=${spa.status}`);
+  const robotsRes = await anon.req('GET', '/robots.txt');
+  const manifestRes = await anon.req('GET', '/site.webmanifest');
+  const sitemapRes = await anon.req('GET', '/sitemap.xml');
+  const ogRes = await anon.req('GET', '/og-image.png');
+  check('Public crawler files, manifest, and share image are served', robotsRes.status === 200 && String(robotsRes.data).includes('Sitemap: https://') && manifestRes.status === 200 && manifestRes.data?.name === 'President Louie AI — Debate University' && sitemapRes.status === 200 && ogRes.status === 200 && String(spa.data).includes('og:image') && String(spa.data).includes('rel="canonical"'), `robots=${robotsRes.status} manifest=${manifestRes.status} sitemap=${sitemapRes.status} og=${ogRes.status}`);
 
   section('Auth, uniqueness and reserved owner');
   const regBad = await anon.post('/api/auth/register', { username: 'ab', password: 'short' });
@@ -499,6 +504,24 @@ async function main() {
   const secAOld = await secA.get('/api/auth/me');
   const secBOld2 = await secB.get('/api/auth/me');
   check('Account recovery signs out all existing sessions', secLogin2.status === 200 && secRecover.status === 200 && Boolean(secRecover.data?.recoveryCode) && secAOld.status === 401 && secBOld2.status === 401, `recover=${secRecover.status} a=${secAOld.status} b=${secBOld2.status}`);
+
+  section('Public account deletion');
+  const delA = new Client('delA');
+  const delName = `Del_${stamp}`.slice(0, 20);
+  const delReg = await delA.post('/api/auth/register', { username: delName, password: 'Delete#Pass123', displayName: 'Delete Tester' });
+  const delSaved = await delA.post('/api/saved', { type: 'argument', title: 'Keep?', content: 'This note is deleted with the account.', tags: ['test'] });
+  const delOwner = await owner.del('/api/auth/account', { password: OWNER_PASS });
+  const delBad = await delA.del('/api/auth/account', { password: 'wrong-password' });
+  const delEmpty = await delA.del('/api/auth/account', {});
+  const delOk = await delA.del('/api/auth/account', { password: 'Delete#Pass123' });
+  const delMe = await delA.get('/api/auth/me');
+  const delLogin = await anon.post('/api/auth/login', { username: delName, password: 'Delete#Pass123' });
+  const delReuse = await delA.post('/api/auth/register', { username: delName, password: 'Again#Pass456', displayName: 'Second Tester' });
+  check('Owner account cannot be deleted from the profile page', delOwner.status === 403, `status=${delOwner.status}`);
+  check('Delete account needs the right password and clears the session', delReg.status === 201 && delSaved.ok && delBad.status === 401 && delEmpty.status === 401 && delOk.status === 200 && delMe.status === 401 && delLogin.status === 401, `bad=${delBad.status} empty=${delEmpty.status} ok=${delOk.status} me=${delMe.status} login=${delLogin.status}`);
+  check('Deleted account frees the username for a new account', delReuse.status === 201 && delReuse.data?.user?.username === delName && delReuse.data?.user?.role === 'student', `reuse=${delReuse.status}`);
+  const delAnon = await anon.del('/api/auth/account', { password: 'Delete#Pass123' });
+  check('Delete account requires a signed-in session', delAnon.status === 401, `status=${delAnon.status}`);
 }
 
 main().catch((err) => { failed++; failures.push(`Unhandled error: ${err.message}`); console.error(err); }).finally(() => {

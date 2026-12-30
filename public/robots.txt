@@ -1,0 +1,15 @@
+# President Louie AI — public pages only. App pages need an account.
+User-agent: *
+Allow: /$
+Allow: /privacy
+Allow: /terms
+Allow: /assets/
+Allow: /louie-icon.png
+Allow: /louie-icon-192.png
+Allow: /apple-touch-icon.png
+Allow: /og-image.png
+Allow: /site.webmanifest
+Disallow: /api/
+Disallow: /
+
+Sitemap: https://presidentlouie-ai.pages.dev/sitemap.xml

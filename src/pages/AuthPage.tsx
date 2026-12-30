@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ShieldCheck, KeyRound, UserPlus, LogIn, Copy, Check, GraduationCap, PenTool, Scale, Monitor, Radio, Brain, Download } from 'lucide-react';
 import { DESKTOP_DOWNLOAD_URL, isMobileDevice } from '../lib/device';
 import { useApp } from '../context/AppContext';
@@ -128,6 +128,7 @@ export function AuthPage() {
             )}
           </div>
         </div>
+        <div className="auth-legal">Free to use. By continuing, you agree to the <Link to="/terms">Terms of Use</Link> and the <Link to="/privacy">Privacy Policy</Link>.</div>
       </div>
     </div>
   );

@@ -1,10 +1,10 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { UserRound, ShieldCheck, KeyRound, Copy, Check, Save, Trophy, Crown, LogOut, GraduationCap, Swords, ScanSearch, PenTool, Mail, Calendar, Sparkles } from 'lucide-react';
+import { UserRound, ShieldCheck, KeyRound, Copy, Check, Save, Trophy, Crown, LogOut, GraduationCap, Swords, ScanSearch, PenTool, Mail, Calendar, Sparkles, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { get, post, patch, copyText, cx, formatDate, difficultyColor } from '../lib/api';
+import { get, post, patch, del, copyText, cx, formatDate, difficultyColor } from '../lib/api';
 import { LouieCharacter } from '../components/LouieCharacter';
-import { Badge, ErrorBox, Field, Loading, PageHeader, ProgressBar, ScoreRing, Spinner, StatCard } from '../components/UI';
+import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, ProgressBar, ScoreRing, Spinner, StatCard } from '../components/UI';
 
 export function ProfilePage() {
   const { user, settings, refreshMe, logout, toast, config } = useApp();
@@ -17,6 +17,7 @@ export function ProfilePage() {
   const [curPw, setCurPw] = useState(''); const [newPw, setNewPw] = useState(''); const [confirmPw, setConfirmPw] = useState('');
   const [pwBusy, setPwBusy] = useState(false); const [pwError, setPwError] = useState('');
   const [recPw, setRecPw] = useState(''); const [recBusy, setRecBusy] = useState(false); const [recCode, setRecCode] = useState(''); const [recError, setRecError] = useState(''); const [copied, setCopied] = useState(false);
+  const [delOpen, setDelOpen] = useState(false); const [delPw, setDelPw] = useState(''); const [delBusy, setDelBusy] = useState(false); const [delError, setDelError] = useState('');
 
   const load = async () => {
     setError('');
@@ -41,6 +42,17 @@ export function ProfilePage() {
     e.preventDefault(); setRecError(''); setRecBusy(true);
     try { const d = await post('/api/auth/recovery-code', { password: recPw }); setRecCode(d.recoveryCode); setRecPw(''); setCopied(false); toast('New recovery code generated. Save it now; it is shown only once.', 'success'); }
     catch (err: any) { setRecError(err.message || 'Could not generate a recovery code.'); } finally { setRecBusy(false); }
+  };
+  const deleteAccount = async () => {
+    setDelError('');
+    if (!delPw) { setDelError('Enter your password to confirm.'); return; }
+    setDelBusy(true);
+    try {
+      await del('/api/auth/account', { password: delPw });
+      await logout();
+      toast('Your account and stored data were deleted.', 'success');
+      navigate('/');
+    } catch (err: any) { setDelError(err.message || 'Could not delete the account.'); } finally { setDelBusy(false); }
   };
 
   if (loading) return <div className="page-content"><Loading label="Loading your profile…" /></div>;
@@ -113,6 +125,17 @@ export function ProfilePage() {
             )}
             {recError && <ErrorBox>{recError}</ErrorBox>}
           </div>
+
+          {!u?.isOwner && (
+            <div className="card danger-zone">
+              <div className="card-head"><div><div className="eyebrow">Danger zone</div><h3>Delete account</h3></div><Trash2 size={18} className="accent-red" /></div>
+              <p className="small muted">This removes your account and all of your stored data: progress, saved arguments, history, practice sessions, diagrams, assistant chats, and activity. It cannot be undone. Export anything you want to keep first.</p>
+              <div className="row gap-8 wrap mt-12">
+                <Link to="/arguments?tab=export" className="btn btn-ghost btn-sm">Export my data first</Link>
+                <button type="button" className="btn btn-danger btn-sm" onClick={() => { setDelPw(''); setDelError(''); setDelOpen(true); }}><Trash2 size={14} /> Delete account</button>
+              </div>
+            </div>
+          )}
         </div>
 
         <aside className="profile-side">
@@ -137,6 +160,16 @@ export function ProfilePage() {
           </div>
         </aside>
       </div>
+      <Modal
+        open={delOpen}
+        onClose={delBusy ? () => {} : () => setDelOpen(false)}
+        title={<span className="row gap-8"><Trash2 size={18} /> Delete your account?</span>}
+        footer={<><button className="btn btn-ghost" disabled={delBusy} onClick={() => setDelOpen(false)}>Cancel</button><button className="btn btn-danger" disabled={delBusy || !delPw} onClick={() => void deleteAccount()}>{delBusy ? <Spinner size={15} /> : <Trash2 size={15} />} Delete forever</button></>}
+      >
+        <p className="confirm-msg">This deletes your account and all stored data. It cannot be undone.</p>
+        <Field label="Confirm with your password" required><input className="input" type="password" value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" /></Field>
+        {delError && <ErrorBox>{delError}</ErrorBox>}
+      </Modal>
     </div>
   );
 }

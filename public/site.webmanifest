@@ -1,0 +1,14 @@
+{
+  "name": "President Louie AI — Debate University",
+  "short_name": "President Louie",
+  "description": "Learn logic, debate, philosophy, and powerscaling from an animated bulldog professor with a synchronized whiteboard.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050a14",
+  "theme_color": "#050a14",
+  "icons": [
+    { "src": "/louie-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/louie-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

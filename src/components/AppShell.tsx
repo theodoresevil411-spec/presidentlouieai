@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Crown, Terminal, Command, Menu, X, LogOut, Send, ShieldCheck, ChevronRight, PanelTopOpen, Download, Megaphone, Search, Volume2, VolumeX,
 } from 'lucide-react';
@@ -270,6 +270,10 @@ export function AppShell() {
           <span>{isDesktop ? 'Desktop Application' : isMobile ? 'Mobile Website' : 'Web Application'}</span>
           <span className="dot-sep">•</span>
           <span>{isDesktop ? 'Screen sharing, system audio and floating assistant enabled' : isMobile ? 'Computer-only tools are greyed out on mobile' : 'Live screen/audio capture and floating assistant need the desktop app'}</span>
+          <span className="dot-sep">•</span>
+          <Link to="/privacy" className="footer-link">Privacy</Link>
+          <span className="dot-sep">•</span>
+          <Link to="/terms" className="footer-link">Terms</Link>
         </footer>
       </div>
       {isOwner && <CommandConsole open={cmdOpen} onClose={() => setCmdOpen(false)} />}
