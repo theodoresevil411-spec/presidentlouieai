@@ -318,8 +318,8 @@ export function SkillQuizPage() {
               <div className="sq-areas">
                 {result.breakdown.map((b) => (
                   <div key={b.category} className="sq-area">
-                    <div className="sq-area-top"><span className="small strong">{b.category}</span><span className="tiny muted">{b.correct}/{b.total} correct · {b.percent}%</span></div>
-                    <div className="sq-area-track"><div className="sq-area-fill" style={{ width: `${b.percent}%` }} /></div>
+                    <div className="sq-area-top"><span className="small strong">{b.category}</span><span className="tiny muted">{b.total > 0 ? `${b.correct}/${b.total} correct · ${b.percent}%` : 'Not asked this run'}</span></div>
+                    <div className="sq-area-track"><div className="sq-area-fill" style={{ width: `${b.total > 0 ? b.percent : 0}%`, opacity: b.total > 0 ? 1 : 0.25 }} /></div>
                   </div>
                 ))}
               </div>

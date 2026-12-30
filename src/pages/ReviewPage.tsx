@@ -36,6 +36,7 @@ export function ReviewPage() {
   const [pos, setPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [round, setRound] = useState(0);
+  const [hideKnown, setHideKnown] = useState(false);
 
   const load = async () => {
     setLoading(true); setError('');
@@ -65,12 +66,16 @@ export function ReviewPage() {
     return [{ name: 'All', count: cards.length }, ...[...counts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }))];
   }, [cards]);
 
+  // `known` is read only when a new round starts (round changes), so marking a
+  // card during an unknown-only round does not shuffle the deck under your feet.
   const deck = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = cards.filter((c) => (branch === 'All' || c.branch === branch)
+      && (!hideKnown || !known[c.key])
       && (!q || `${c.term} ${c.plain} ${c.branch} ${c.lessonTitle}`.toLowerCase().includes(q)));
     return shuffled(filtered);
-  }, [cards, branch, query, round]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cards, branch, query, round, hideKnown]);
 
   const totalKnown = useMemo(() => cards.filter((c) => known[c.key]).length, [cards, known]);
   const deckKnown = useMemo(() => deck.filter((c) => known[c.key]).length, [deck, known]);
@@ -81,6 +86,7 @@ export function ReviewPage() {
   const changeQuery = (next: string) => { setQuery(next); setPos(0); setFlipped(false); };
   const shuffle = () => { setRound((r) => r + 1); setPos(0); setFlipped(false); };
   const restart = () => { setPos(0); setFlipped(false); };
+  const toggleHideKnown = () => { setHideKnown((v) => !v); setRound((r) => r + 1); setPos(0); setFlipped(false); };
 
   const mark = (got: boolean) => {
     if (!card) return;
@@ -93,6 +99,9 @@ export function ReviewPage() {
   };
   const clearKnown = () => {
     setKnown({});
+    setRound((r) => r + 1);
+    setPos(0);
+    setFlipped(false);
     try { localStorage.removeItem(KNOWN_KEY); } catch { /* ignore */ }
   };
 
@@ -104,7 +113,7 @@ export function ReviewPage() {
       <PageHeader
         eyebrow="Study Deck"
         title="Review Hub"
-        subtitle="Every glossary term from every lesson in one deck. Filter by subject, search for a concept, flip the card, and mark what you know. Your marks stay on this device."
+        subtitle="Every glossary term from every lesson in one deck. Filter by subject, flip the card, and mark what you know. Turn on Unknown only to drill your gaps. Your marks stay on this device."
         actions={<>
           <Link to="/learn" className="btn btn-ghost"><BookOpen size={15} /> Lessons</Link>
           <Link to="/rapid-fire" className="btn btn-ghost"><Layers size={15} /> Rapid Fire</Link>
@@ -123,14 +132,20 @@ export function ReviewPage() {
         <div className="branch-pills review-branches">
           {branches.map((b) => <button key={b.name} className={cx('chip', branch === b.name && 'active')} onClick={() => changeBranch(b.name)}>{b.name}<span className="chip-count">{b.count}</span></button>)}
         </div>
+        <div className="row between gap-8 wrap review-mode-row">
+          <button type="button" className={cx('chip review-unknown-chip', hideKnown && 'active')} onClick={toggleHideKnown} aria-pressed={hideKnown}>
+            <CheckCircle2 size={12} /> Unknown only<span className="chip-count">{cards.filter((c) => !known[c.key]).length}</span>
+          </button>
+          <span className="tiny muted">{hideKnown ? 'Known cards are hidden. A new round refreshes after you mark cards.' : 'Mark cards as known, then switch to Unknown only for a shorter drill.'}</span>
+        </div>
       </div>
 
       {deck.length === 0 ? (
         <div className="card review-empty">
           <Lightbulb size={34} />
-          <h3>No terms match those filters</h3>
-          <p className="muted small">Clear the search or choose another subject.</p>
-          <button className="btn btn-primary btn-sm" onClick={() => { changeQuery(''); changeBranch('All'); }}>Show all terms</button>
+          <h3>{hideKnown && cards.some((c) => !known[c.key]) ? 'No unknown cards match those filters' : (hideKnown ? 'You marked every card as known' : 'No terms match those filters')}</h3>
+          <p className="muted small">{hideKnown ? 'Turn off Unknown only to review everything again, or pick another subject.' : 'Clear the search or choose another subject.'}</p>
+          <button className="btn btn-primary btn-sm" onClick={() => { changeQuery(''); changeBranch('All'); setHideKnown(false); setRound((r) => r + 1); }}>Show all terms</button>
         </div>
       ) : (
         <section className="card review-deck">

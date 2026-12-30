@@ -468,7 +468,27 @@ export function registerAcademyRoutes(app) {
       const history = all('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 10', conv.id).reverse();
       let answer, engine = 'local';
       const { localAssistantReply } = await import('./professor.js');
-      const local = localAssistantReply(message, history);
+      let learnerContext = {};
+      try {
+        const lessonList = computeLessonRows(req, false).filter((it) => it.row.status === 'published').map(summaryOf);
+        const openList = lessonList.filter((l) => !l.locked);
+        const skillId = req.settings?.skill_level || 'beginner';
+        const preferTier = (list) => list.find((l) => l.difficulty === skillId) || list[0] || null;
+        const nextLesson = lessonList.find((l) => l.id === req.settings?.start_lesson_id && !l.locked)
+          || preferTier(openList.filter((l) => l.progress.status === 'learning'))
+          || preferTier(openList.filter((l) => l.progress.status !== 'mastered'))
+          || null;
+        const stats = computeUserStats(req.user.id);
+        learnerContext = {
+          nextLesson: nextLesson ? { id: nextLesson.id, title: nextLesson.title, branch: nextLesson.branch, description: nextLesson.description } : null,
+          mastered: lessonList.filter((l) => l.progress.status === 'mastered').length,
+          totalLessons: lessonList.length,
+          streak: stats.streak || 0,
+          rankTier: req.settings?.rank_tier || null,
+          rankScore: req.settings?.rank_score ?? null,
+        };
+      } catch { /* personal context is optional */ }
+      const local = localAssistantReply(message, history, learnerContext);
       answer = local.answer;
       if (aiEnabled()) {
         try {

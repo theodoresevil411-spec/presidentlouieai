@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Crown, Terminal, Command, Menu, X, LogOut, Send, ShieldCheck, ChevronRight, PanelTopOpen, Download, Megaphone, Search, Volume2, VolumeX,
@@ -6,7 +6,8 @@ import {
 import { useApp } from '../context/AppContext';
 import { BrandTitle, EagleEmblem } from './Logo';
 import { LouieBadge } from './LouieCharacter';
-import { Modal, Spinner } from './UI';
+import { Loading, Modal, Spinner } from './UI';
+import { ErrorBoundary } from './ErrorBoundary';
 import { post, get, cx, engineLabel, timeAgo } from '../lib/api';
 import { DESKTOP_DOWNLOAD_URL, deviceKind, isMobileDevice } from '../lib/device';
 import { NAV } from '../lib/navigation';
@@ -256,7 +257,13 @@ export function AppShell() {
           </div>
         )}
         <div className="route-progress" key={`route-${location.pathname}`} aria-hidden="true" />
-        <main className="page-content" key={location.pathname}><Outlet /></main>
+        <main className="page-content" key={location.pathname}>
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<div className="page-content"><Loading label="Opening…" /></div>}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
+        </main>
         <footer className="app-footer">
           <span>PRESIDENT LOUIE AI · v{config?.version || '1.0.0'}</span>
           <span className="dot-sep">•</span>

@@ -142,10 +142,15 @@ export function buildResult(history) {
   const percent = Math.round((summary.earned / MAX_POINTS) * 100);
   const tier = tierForPercent(percent);
   const better = TIERS.filter((t) => t.min > tier.min).sort((a, b) => a.min - b.min)[0] || null;
-  const breakdown = Object.values(summary.cats).map((c) => ({ ...c, percent: Math.round((c.points / c.maxPoints) * 100) }));
-  const byPercent = breakdown.slice().sort((a, b) => a.percent - b.percent);
+  // Show every subject area, including areas the adaptive path did not ask about.
+  const breakdown = CATEGORIES.map((category) => {
+    const c = summary.cats[category] || { category, correct: 0, total: 0, points: 0, maxPoints: 0 };
+    return { ...c, attempted: c.total > 0, percent: c.maxPoints > 0 ? Math.round((c.points / c.maxPoints) * 100) : 0 };
+  });
+  const attempted = breakdown.filter((c) => c.attempted);
+  const byPercent = attempted.slice().sort((a, b) => a.percent - b.percent);
   const weakest = byPercent[0] || null;
-  const strongest = byPercent.slice().sort((a, b) => b.percent - a.percent)[0] || null;
+  const strongest = attempted.slice().sort((a, b) => b.percent - a.percent)[0] || null;
   const nextTier = better
     ? { id: better.id, name: better.name, min: better.min, pointsAway: Math.max(0, Math.ceil((better.min / 100) * MAX_POINTS) - summary.earned) }
     : null;

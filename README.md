@@ -1,6 +1,6 @@
 # PRESIDENT LOUIE AI — Debate University
 
-An AI debate university with an animated bulldog professor (based on the supplied President Louie artwork), a synchronized interactive whiteboard, and a full debate lab. The curriculum starts with two lessons: **Argument structure: how reasons support a claim**, then **Premises and conclusions: roles within reasoning**.
+An AI debate university with an animated bulldog professor (based on the supplied President Louie artwork), a synchronized interactive whiteboard, and a full debate lab. The curriculum holds 227 lessons across four tracks: the Main Path, PowerScaler, Philosophy, and the ordered 32-lesson Metaphysics Deep Dive.
 
 It runs as a **web app** (browser) and as a **desktop app** (Electron for Windows, macOS and Linux) on one shared local SQLite database.
 
@@ -110,14 +110,18 @@ Costs: a Render instance with a persistent disk needs a paid plan (Starter). A f
 ## Features
 
 **Academy**
-- **Home dashboard**: a "How to learn here in 3 steps" card for new students, stats, next lesson, daily challenges, recent activity, and Louie's chat assistant.
-- **Learn**: catalog of published lessons, with search, branch and status filters, and a **What unlocks what** map. The seed curriculum has two lessons, each with 4 whiteboard steps: **Argument structure** (lesson 01) and **Premises and conclusions: roles within reasoning** (lesson 02, unlocks after lesson 01 is mastered). Lesson 02 covers premise and conclusion roles, tracing a recommendation, intermediate conclusions, missing claims, and telling an argument from an explanation. Lesson text and reading sources come from the supplied material, including Aristotle's *Prior Analytics* I.1 and I.4 and *forall x: Calgary* (Fall 2025), ch. 1.
+- **Home dashboard**: a "How to learn here in 3 steps" card for new students, stats, next lesson, Daily Paradox card, daily challenges, recent activity, and Louie's chat assistant.
+- **Learn**: catalog of all published lessons, with search, branch and status filters, and a **What unlocks what** map. The Main Path starts with **Argument structure: how reasons support a claim**, then **Premises and conclusions: roles within reasoning**, and grows into logic, rhetoric, and philosophy. The PowerScaler (24 lessons), Philosophy (45 lessons), and Metaphysics Deep Dive (32 lessons) tracks sit beside it.
+- **Metaphysics Deep Dive**: 32 metaphysics Infinity lessons in one prerequisite chain (orders 196–227), from Ontology to Epistemic closure. Each lesson has four board steps, a quiz, teach-back and application prompts, and glossary terms. It has its own Teach Map tab, lesson pack, and pack challenge.
+- **Rapid Fire** (`/rapid-fire`): a 60-second quiz sprint that pulls live questions from every published lesson. Answers are checked on the server, streaks add bonus points, and the best score stays on the device.
+- **Review Hub** (`/review`): one flashcard deck built from all 800+ lesson glossary terms. Filter by subject, search, use **Unknown only** to drill gaps, and mark known terms on the device.
+- **Daily Paradox**: one deterministic philosophy question per day from the Metaphysics Deep Dive, with a hint, a model answer, and a lesson or Teach Map link.
 - **Lesson player**: Louie and live captions sit beside a wide whiteboard, with tabs under the board. Animated Louie (voice + captions), the synchronized whiteboard that draws every step live, step timeline, playback controls, and "ask Louie" (simpler, analogy, example, redraw). Tabs are named **Learn**, **Ask Louie**, and **Check yourself**. The Learn tab has a plain-language **Words to know** glossary, and an **In simple words** card shows a short version and an example for each step. Mastery needs three checks: **Quick quiz** (75 to pass), **Explain it back** (60 to pass), and **Use it in a debate** (60 to pass). Students can retry any check.
 - **Louie's pointer**: while Louie speaks, a gold pointer and a glowing frame point at the exact card or line he is talking about. Every step of both lessons has checked pointer targets, so the pointer moves with each sentence.
 - **Clean board between steps**: each step starts on an empty whiteboard. Every element of a step is drawn fully; nothing is cut off or stacked on top of other text. When a step ends, Louie un-draws the old diagram under a swoosh wipe with a soft whoosh (when voice is on). A small pop badge and a bright whoosh mark when a drawing finishes.
 - **Sound effects**: soft clicks for step changes, whooshes for wiping and finishing a drawing, happy or low chimes for quiz and check results, and a short fanfare when a lesson is mastered. All sounds follow the Voice switch in Settings.
 - **Debate examples in every step**: each step ends with an **In a debate** example. Louie reads it aloud, the caption shows it, and it appears in a gold card under the board.
-- **Teach Map**: interactive pan/zoom map of all lessons and prerequisites. Owners can drag nodes to new positions.
+- **Teach Map**: interactive pan/zoom map of all lessons and prerequisites, with tabs for the Main Path, PowerScaler, Philosophy, and the ordered Metaphysics Deep Dive. Owners can drag nodes to new positions.
 
 **Debate tools**
 - **Debate Analyzer**: full report, premise extractor, fallacy detector, Argument DNA, strength tester, plus a 10-category Debate Scorer. Accepts pasted text, uploaded `.txt`/`.md` transcripts and audio files.
@@ -173,7 +177,7 @@ The web UI shows this table on the sign-in page and explains the limits on pages
 - **Default (local)**: [Ollama](https://ollama.com) at `http://127.0.0.1:11434` with `gemma3:4b`.
 - **Online (recommended for Netlify): [Groq free plan](https://console.groq.com/keys)**. Click the **Groq (free)** preset in **Owner Panel → AI Configuration**, paste a free API key, save, then run **Run AI test**. Model: `openai/gpt-oss-120b` (strong, fast, no card needed). Free limits: 10 requests a minute, 100 requests and 200K tokens a day. Groq does not train on API data by default. The same key also enables Whisper speech-to-text (`whisper-large-v3-turbo`).
 - **Other remote options**: any OpenAI-compatible provider. Set it in **Owner Panel → AI Configuration** or with environment variables (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`). A **Gemini (free)** preset is included: about 500 requests a day on `gemini-3.5-flash-lite`, but Google uses free-tier data to improve its products.
-- Every AI result includes an engine label (for example `local`, `ollama:gemma3:4b`, `groq:openai/gpt-oss-120b`). If no AI provider is reachable, the built-in local reasoning engines answer instead, so the app keeps working offline.
+- Every AI result includes an engine label (for example `local`, `ollama:gemma3:4b`, `groq:openai/gpt-oss-120b`). If no AI provider is reachable, the built-in local reasoning engines answer instead, so the app keeps working offline. The local Professor Louie reads the real curriculum glossary and lesson chains: it defines 800+ key terms, finds what to learn next after a topic, gives speech and rebuttal tips, explains fallacies, and answers personal progress questions (next lesson, mastered count, streak, Skill Quiz rank) from the signed-in student's data.
 - **Speech-to-text**: microphone buttons use the browser speech service where available (Chrome, Edge, Safari). If that service is missing or blocked, the app records a short WAV clip and sends it to `POST /api/transcribe`. On Netlify, server transcription needs an OpenAI-compatible Whisper key: the free Groq preset sets `whisper-large-v3-turbo`, so the same Groq key fixes server voice backup and audio-file uploads. Without a key, voice input still works in browsers that have speech recognition. On Windows, the desktop app and local server also support a local `System.Speech` fallback (`server/stt.ps1`).
 
 Copy `.env.example` to `.env` to change the port, data directory, owner credentials or AI defaults.
@@ -200,7 +204,7 @@ functions/api/[[path]].js  Cloudflare Pages Function: forwards /api/* to API_ORI
 wrangler.toml      Cloudflare Pages config (presidentlouie-ai) with API_ORIGIN
 scripts/build-cf-wasm.mjs  Copies sql.js WASM into cloudflare/sql-wasm.wasm
 render.yaml        Render Blueprint (web service with a 1 GB disk)
-tests/api-test.mjs End-to-end API test (136 checks)
+tests/api-test.mjs End-to-end API test (151 checks)
 public/            Louie artwork assets (original, cutout, icon)
 data/              SQLite database, .app_secret, backups (created at runtime; ignored by git)
 ```
@@ -217,7 +221,7 @@ With the server running on a **fresh** database (`data/` deleted before start) a
 OWNER_USERNAME=your-owner-name OWNER_PASSWORD=your-owner-password npm test
 ```
 
-The test covers: health and SPA fallback, registration rules, reserved owner name, duplicate usernames, login/logout, role and mode authorization (403 for students, owner-only API and developer API), whiteboard sync checksum parity, all owner commands, lesson mastery endpoints, whiteboard save/load/update, every analyzer mode, generator + Speed Blitz, scorer, practice arena, live text analysis, library, jargon list, saved items, dashboard, achievements, debate history, JSON/Markdown export, settings, assistant chat and unauthenticated rejection.
+The test covers: health and SPA fallback, registration rules, reserved owner name, duplicate usernames, login/logout, role and mode authorization (403 for students, owner-only API and developer API), whiteboard sync checksum parity, all owner commands, lesson mastery endpoints, the four tracks including the 32-lesson Metaphysics chain, all 23 lesson packs and pack challenges, Rapid Fire, Daily Paradox, Review Hub glossary data, local assistant quality, whiteboard save/load/update, every analyzer mode, generator + Speed Blitz, scorer, practice arena, live text analysis, library, jargon list, saved items, dashboard, achievements, debate history, JSON/Markdown export, settings, assistant chat, the 600-question adaptive Skill Quiz and unauthenticated rejection.
 
 Current status: **136 passed, 0 failed**. Running the tests adds a test user, a test lesson and history records to the database; delete `data/` afterwards for a clean start.
 

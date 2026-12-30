@@ -308,6 +308,9 @@
 .review-progress { min-width: 220px; display: flex; flex-direction: column; gap: 6px; }
 .review-toolbar { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
 .review-toolbar .search-box { flex: none; }
+.review-mode-row { align-items: center; }
+.review-unknown-chip { align-self: flex-start; }
+.review-unknown-chip.active { background: rgba(66, 211, 146, .18); border-color: rgba(66, 211, 146, .55); color: #d7ffe9; }
 .review-deck { padding: 18px; }
 .review-card { cursor: pointer; font-family: inherit; color: #fff; }
 .review-done strong { font-size: 18px; }

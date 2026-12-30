@@ -124,9 +124,14 @@ export function HomePage() {
             )}
             <div className="row gap-8 wrap mt-12">
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setParadoxOpen((v) => !v)}><Lightbulb size={14} /> {paradoxOpen ? 'Hide the answer' : "Reveal today's answer"}</button>
-              <Link to={`/learn/${paradox.lessonId}`} className="btn btn-ghost btn-sm">Open the lesson <ArrowRight size={13} /></Link>
-              <Link to="/teachmap?track=metaphysics" className="btn btn-ghost btn-sm">Metaphysics Teach Map</Link>
+              {paradox.locked ? (
+                <Link to="/teachmap?track=metaphysics" className="btn btn-ghost btn-sm">See it on the Teach Map <ArrowRight size={13} /></Link>
+              ) : (
+                <Link to={`/learn/${paradox.lessonId}`} className="btn btn-ghost btn-sm">Open the lesson <ArrowRight size={13} /></Link>
+              )}
+              {!paradox.locked && <Link to="/teachmap?track=metaphysics" className="btn btn-ghost btn-sm">Metaphysics Teach Map</Link>}
             </div>
+            {paradox.locked && <p className="tiny muted mt-8">This lesson is locked on the Metaphysics path. Follow the chain on the Teach Map to unlock it.</p>}
           </div>
         </section>
       )}
