@@ -244,6 +244,33 @@ function findFallacy(q) {
   return scored[0]?.f || null;
 }
 
+function lessonLinks(lesson, context = {}, includeMap = true) {
+  const unlocked = Array.isArray(context?.unlockedIds) ? context.unlockedIds : null;
+  const locked = unlocked ? !unlocked.includes(lesson.id) : false;
+  if (locked) return { locked: true, links: [{ label: 'Unlock on Teach Map', to: '/teachmap', state: { focusLesson: lesson.id } }] };
+  const links = [{ label: 'Open lesson', to: `/learn/${lesson.id}` }];
+  if (includeMap) links.push({ label: 'Teach Map', to: '/teachmap', state: { focusLesson: lesson.id } });
+  return { locked: false, links };
+}
+
+function personalProgressLinks(context = {}) {
+  const links = [];
+  if (context?.nextLesson?.id) links.push({ label: 'Open next lesson', to: `/learn/${context.nextLesson.id}` });
+  links.push({ label: 'Teach Map', to: '/teachmap' });
+  return links;
+}
+
+function lessonOverview(l, context = {}) {
+  const ref = lessonLinks(l, context);
+  const aim = l.objectives?.[0] ? ` First objective: ${l.objectives[0]}.` : '';
+  const where = ref.locked ? 'It unlocks later on its path, so view it on the Teach Map.' : 'Open it in Learn or find it on the Teach Map.';
+  return {
+    answer: `"${l.title}" is a ${l.branch} lesson${l.track === 'main' ? '' : ` in the ${l.track === 'metaphysics' ? 'Metaphysics Deep Dive' : l.track === 'powerscaling' ? 'PowerScaler' : 'Philosophy'} track`}. ${l.description || ''}${aim} ${where}`.replace(/\s+/g, ' ').trim(),
+    engine: 'local',
+    links: ref.links,
+  };
+}
+
 function personalProgressAnswer(context = {}) {
   const parts = [];
   const c = context || {};
@@ -266,24 +293,24 @@ export function localAssistantReply(message, history = [], context = {}) {
     return { answer: 'Good to see you at the podium. I am President Louie, your debate professor. Bring me a claim, a question, or a muddled argument, and we will make it sharper.', engine: 'local' };
   }
   if (/\b(?:what can you do|help|features|commands)\b/.test(q) && !/\b(?:owner|admin)\b/.test(q)) {
-    return { answer: 'I teach 227 lessons across logic, philosophy, rhetoric, PowerScaler, and the new Metaphysics Deep Dive track on a live whiteboard. I can also analyze arguments, generate rebuttals, run practice debates against eight opponents, score speeches, and explain any key term from the course. Try the Teach Map to pick a lesson, Review Hub for flashcards, Rapid Fire for a quiz sprint, or Debate Analyzer for a pasted argument.', engine: 'local' };
+    return { answer: 'I teach 227 lessons across logic, philosophy, rhetoric, PowerScaler, and the new Metaphysics Deep Dive track on a live whiteboard. I can also analyze arguments, generate rebuttals, run practice debates against eight opponents, score speeches, and explain any key term from the course. Try the Teach Map to pick a lesson, Review Hub for flashcards, Rapid Fire for a quiz sprint, or Debate Analyzer for a pasted argument.', engine: 'local', links: [{ label: 'Teach Map', to: '/teachmap' }, { label: 'Review Hub', to: '/review' }, { label: 'Rapid Fire', to: '/rapid-fire' }] };
   }
 
   // Personal questions use the student's real progress when the server passes it in.
   if (/\b(?:my next lesson|my progress|my rank|my streak|how am i doing|how many lessons (?:have i|did i|do i)|what(?:'s| is) my next)\b/.test(q)) {
     const personal = personalProgressAnswer(context);
-    if (personal) return { answer: personal, engine: 'local' };
+    if (personal) return { answer: personal, engine: 'local', links: personalProgressLinks(context) };
   }
 
   // Practical speaking and debating advice.
   if (/\b(?:tip|tips|advice|how (?:do|can|should) i|help me)\b/.test(q) && /\b(?:start|starting|open|opening|begin|speech|speak|case)\b/.test(q)) {
-    return { answer: 'Use a three-step opening in about 20 seconds. First, state your claim in one clear sentence. Second, give your strongest reason and label it as a premise. Third, name the one question the judge should decide. For example: "School uniforms should be required. Because uniforms reduce visible status gaps, students can focus more on learning. The key question is whether that gain is worth the cost to student choice." Want a drill? Open the Response Generator or Practice Arena.', engine: 'local' };
+    return { answer: 'Use a three-step opening in about 20 seconds. First, state your claim in one clear sentence. Second, give your strongest reason and label it as a premise. Third, name the one question the judge should decide. For example: "School uniforms should be required. Because uniforms reduce visible status gaps, students can focus more on learning. The key question is whether that gain is worth the cost to student choice." Want a drill? Open the Response Generator or Practice Arena.', engine: 'local', links: [{ label: 'Response Generator', to: '/generator' }, { label: 'Practice Arena', to: '/practice' }] };
   }
   if (/\b(?:how (?:do|can|should) i|tip|tips|advice)\b/.test(q) && /\b(?:rebut|rebuttal|respond|counterargument|counter argument)\b/.test(q)) {
-    return { answer: 'Use the four-step rebuttal. 1) Restate their claim fairly, so the judge knows you understood it. 2) Name the exact premise or link you reject. 3) Give one reason, counterexample, or piece of evidence against it. 4) Connect that answer back to your own case. Keep it to two or three sentences in a live round.', engine: 'local' };
+    return { answer: 'Use the four-step rebuttal. 1) Restate their claim fairly, so the judge knows you understood it. 2) Name the exact premise or link you reject. 3) Give one reason, counterexample, or piece of evidence against it. 4) Connect that answer back to your own case. Keep it to two or three sentences in a live round.', engine: 'local', links: [{ label: 'Response Generator', to: '/generator' }, { label: 'Practice Arena', to: '/practice' }] };
   }
   if (/\b(?:how (?:do|can|should) i|best way to|study plan|how to)\b/.test(q) && /\b(?:improve|get better|practice|study|learn|start)\b/.test(q) && !/\b(?:open|opening|speech)\b/.test(q)) {
-    return { answer: 'Use a 15-minute study loop. 1) Open your next Teach Map lesson and read one board step, then explain it back in your own words. 2) Review five cards in Review Hub, especially the ones you did not know. 3) Finish with one Rapid Fire round or one Practice Arena reply. Take the Skill Quiz every week or two to track your T-rank, and use Debate Analyzer to find weak premises in your own case.', engine: 'local' };
+    return { answer: 'Use a 15-minute study loop. 1) Open your next Teach Map lesson and read one board step, then explain it back in your own words. 2) Review five cards in Review Hub, especially the ones you did not know. 3) Finish with one Rapid Fire round or one Practice Arena reply. Take the Skill Quiz every week or two to track your T-rank, and use Debate Analyzer to find weak premises in your own case.', engine: 'local', links: [{ label: 'Teach Map', to: '/teachmap' }, { label: 'Review Hub', to: '/review' }, { label: 'Rapid Fire', to: '/rapid-fire' }] };
   }
 
   // "What should I learn after X?" — walk the prerequisite chain or course order.
@@ -298,22 +325,24 @@ export function localAssistantReply(message, history = [], context = {}) {
       if (lessonHit) {
         const next = nextLessonAfter(lessonHit.lesson);
         if (next) {
-          return { answer: `After "${lessonHit.lesson.title}" (${lessonHit.lesson.branch}), the next lesson is "${next.title}". ${next.description || ''} Open it in Learn or follow the chain on the Teach Map.`.replace(/\s+/g, ' ').trim(), engine: 'local' };
+          const ref = lessonLinks(next, context);
+          const where = ref.locked ? 'Follow it on the Teach Map to unlock it.' : 'Open it in Learn or follow the chain on the Teach Map.';
+          return { answer: `After "${lessonHit.lesson.title}" (${lessonHit.lesson.branch}), the next lesson is "${next.title}". ${next.description || ''} ${where}`.replace(/\s+/g, ' ').trim(), engine: 'local', links: ref.links };
         }
-        return { answer: `"${lessonHit.lesson.title}" is the last lesson in its path. Pick another track on the Teach Map, or take the Skill Quiz to see what to strengthen next.`, engine: 'local' };
+        return { answer: `"${lessonHit.lesson.title}" is the last lesson in its path. Pick another track on the Teach Map, or take the Skill Quiz to see what to strengthen next.`, engine: 'local', links: [{ label: 'Teach Map', to: '/teachmap' }, { label: 'Skill Quiz', to: '/skill-quiz' }] };
       }
     }
     if (!topic && context?.nextLesson?.title) {
-      return { answer: personalProgressAnswer(context), engine: 'local' };
+      return { answer: personalProgressAnswer(context), engine: 'local', links: personalProgressLinks(context) };
     }
-    return { answer: 'The academy has four paths: the Main Path (126 lessons, from argument structure to advanced logic), PowerScaler (24 lessons), Philosophy (45 lessons), and the Metaphysics Deep Dive (32 lessons in order). For a guided route, open the Teach Map and continue the next unlocked lesson. For a quick check of your level, take the Skill Quiz; for daily practice, use Review Hub and Rapid Fire.', engine: 'local' };
+    return { answer: 'The academy has four paths: the Main Path (126 lessons, from argument structure to advanced logic), PowerScaler (24 lessons), Philosophy (45 lessons), and the Metaphysics Deep Dive (32 lessons in order). For a guided route, open the Teach Map and continue the next unlocked lesson. For a quick check of your level, take the Skill Quiz; for daily practice, use Review Hub and Rapid Fire.', engine: 'local', links: [{ label: 'Teach Map', to: '/teachmap' }, { label: 'Skill Quiz', to: '/skill-quiz' }, { label: 'Rapid Fire', to: '/rapid-fire' }] };
   }
 
   // Fallacy questions (with loose name matching: "straw man" matches "Straw Man Fallacy").
   if (text.length < 240) {
     const fallacy = findFallacy(q);
     if (fallacy) {
-      return { answer: `${fallacy.name}: ${fallacy.definition} Example: ${fallacy.example} Your counter-move: ${fallacy.counter}`, engine: 'local' };
+      return { answer: `${fallacy.name}: ${fallacy.definition} Example: ${fallacy.example} Your counter-move: ${fallacy.counter}`, engine: 'local', links: [{ label: 'Analyze an argument', to: '/analyzer' }, { label: 'Review Hub', to: '/review' }] };
     }
   }
 
@@ -358,20 +387,14 @@ export function localAssistantReply(message, history = [], context = {}) {
     // A strong whole-lesson title match beats a weak one-word glossary hit
     // (for example "properties and relations" matches only "Property" and "Relation").
     const preferLesson = lessonHit && (!topTerm || (topTerm.score < 85 && lessonHit.score > topTerm.score + 10));
-    if (preferLesson) {
-      const l = lessonHit.lesson;
-      const aim = l.objectives?.[0] ? ` First objective: ${l.objectives[0]}.` : '';
-      return { answer: `"${l.title}" is a ${l.branch} lesson${l.track === 'main' ? '' : ` in the ${l.track === 'metaphysics' ? 'Metaphysics Deep Dive' : l.track === 'powerscaling' ? 'PowerScaler' : 'Philosophy'} track`}. ${l.description || ''}${aim} Open it in Learn or find it on the Teach Map.`.replace(/\s+/g, ' ').trim(), engine: 'local' };
-    }
+    if (preferLesson) return lessonOverview(lessonHit.lesson, context);
     if (topTerm) {
       const t = topTerm;
-      return { answer: `${t.term} (${t.lesson.branch}): ${t.plain} You can see it on the board in "${t.lesson.title}" — open it in Learn for the full step-by-step lesson.`, engine: 'local' };
+      const ref = lessonLinks(t.lesson, context);
+      const where = ref.locked ? 'It unlocks later in its path, so view its place on the Teach Map.' : 'Open it in Learn for the full step-by-step lesson.';
+      return { answer: `${t.term} (${t.lesson.branch}): ${t.plain} You can see it on the board in "${t.lesson.title}" — ${where}`, engine: 'local', links: ref.links };
     }
-    if (lessonHit) {
-      const l = lessonHit.lesson;
-      const aim = l.objectives?.[0] ? ` First objective: ${l.objectives[0]}.` : '';
-      return { answer: `"${l.title}" is a ${l.branch} lesson${l.track === 'main' ? '' : ` in the ${l.track === 'metaphysics' ? 'Metaphysics Deep Dive' : l.track === 'powerscaling' ? 'PowerScaler' : 'Philosophy'} track`}. ${l.description || ''}${aim} Open it in Learn or find it on the Teach Map.`.replace(/\s+/g, ' ').trim(), engine: 'local' };
-    }
+    if (lessonHit) return lessonOverview(lessonHit.lesson, context);
   }
 
   const analysis = analyzeArgumentLocal(text);
@@ -381,11 +404,13 @@ export function localAssistantReply(message, history = [], context = {}) {
     return {
       answer: `Let us examine that argument. Conclusion: "${analysis.structure.conclusion}". Premises: ${analysis.structure.premises.map((p) => `${p.id} ${p.text}`).join('; ') || 'none stated'}. ${top ? `Watch for ${top.name}: ${top.why}` : (weak ? `${weak.premise} lacks cited support.` : 'No major pattern problem was detected, so verify each premise.')} Validity: ${analysis.validity.label}.`,
       engine: 'local',
+      links: [{ label: 'Open in Debate Analyzer', to: '/analyzer' }],
     };
   }
   return {
     answer: 'Let us make that precise. Tell me the exact claim at issue, the reason or evidence offered for it, and the strongest objection. I can then test the premises, check the inference, and name any fallacy. For a quick lookup, ask "What is [term]?" and I will pull the definition from the academy. For practice, try a lesson on the Teach Map or one round in Practice Arena.',
     engine: 'local',
+    links: [{ label: 'Teach Map', to: '/teachmap' }, { label: 'Practice Arena', to: '/practice' }, { label: 'Debate Analyzer', to: '/analyzer' }],
   };
 }
 

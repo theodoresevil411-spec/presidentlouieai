@@ -11,7 +11,7 @@ import { Badge, Loading, ProgressBar, ScoreRing, Spinner, StatCard, ErrorBox } f
 import { useNarrator } from '../hooks/useNarrator';
 import { useMicToText } from '../hooks/useMicToText';
 
-const QUICK_PROMPTS = ['Explain burden of proof in simple words', 'Give me a practice drill on fallacies', 'What should I learn after validity?', 'Help me steelman an opposing view'];
+const QUICK_PROMPTS = ['What is my next lesson?', 'Explain burden of proof in simple words', 'Give me a practice drill on fallacies', 'What should I learn after validity?'];
 
 export function HomePage() {
   const { user, settings, config, toast } = useApp();
@@ -277,7 +277,7 @@ function AssistantCard() {
     try {
       const res = await post('/api/assistant/chat', { message, conversationId: convId, context: 'assistant' });
       setConvId(res.conversationId || convId);
-      setMessages((prev) => { const next = prev.slice(); next[next.length - 1] = { role: 'assistant', content: res.answer, engine: res.engine }; return next; });
+      setMessages((prev) => { const next = prev.slice(); next[next.length - 1] = { role: 'assistant', content: res.answer, engine: res.engine, links: Array.isArray(res.links) ? res.links : [] }; return next; });
       if (voiceEnabled) narrator.speak(res.answer);
     } catch (e: any) {
       setMessages((prev) => { const next = prev.slice(); next[next.length - 1] = { role: 'assistant', content: e.message || 'Louie could not reply.', error: true }; return next; });
@@ -298,7 +298,7 @@ function AssistantCard() {
         {messages.length === 0 && <div className="assistant-welcome"><p className="small">“Ask me anything about logic, debate, philosophy, or how to use this academy. I will answer clearly, and I will not let a bad premise hide.”</p></div>}
         {messages.map((m, i) => (
           <div key={i} className={cx('msg', m.role === 'user' ? 'msg-user' : 'msg-assistant', m.error && 'msg-error')}>
-            <div className="msg-body"><div className="msg-text">{m.pending ? <span className="thinking-inline"><Spinner size={13} /> Louie is thinking…</span> : m.content}</div>{m.role === 'assistant' && !m.pending && m.engine && <div className="msg-meta">{engineLabel(m.engine)}</div>}</div>
+            <div className="msg-body"><div className="msg-text">{m.pending ? <span className="thinking-inline"><Spinner size={13} /> Louie is thinking…</span> : m.content}</div>{m.role === 'assistant' && !m.pending && Array.isArray(m.links) && m.links.length > 0 && <div className="msg-links">{m.links.map((l: any, j: number) => <Link key={j} to={l.to} state={l.state} className="chip">{l.label}</Link>)}</div>}{m.role === 'assistant' && !m.pending && m.engine && <div className="msg-meta">{engineLabel(m.engine)}</div>}</div>
           </div>
         ))}
       </div>

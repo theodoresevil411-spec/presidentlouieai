@@ -128,7 +128,7 @@ function BuilderTab() {
   const runTest = async () => {
     if (filled.length === 0 || claim.trim().length < 3) { setError('Add at least one premise and a conclusion before testing.'); return; }
     setBusy(true); setError('');
-    try { const res = await post('/api/debate/analyze', { text: built, mode: 'premises', useAI: useAI && config?.ai?.enabled !== false }); setTest(res); }
+    try { const res = await post('/api/debate/analyze', { text: built, mode: 'premises', useAI: useAI && config?.ai?.enabled !== false && config?.ai?.available !== false }); setTest(res); }
     catch (e: any) { setError(e.message || 'Could not test the argument.'); } finally { setBusy(false); }
   };
   const saveArgument = async () => {
@@ -159,7 +159,7 @@ function BuilderTab() {
           <button className="btn btn-primary" onClick={() => void runTest()} disabled={busy}>{busy ? <Spinner size={15} /> : <Scale size={15} />} Test with Analyzer</button>
           <button className="btn btn-ghost" onClick={() => void saveArgument()}><Save size={15} /> Save argument</button>
           <button className="btn btn-ghost" onClick={sendToGenerator} disabled={!built}>Rebuttal practice <ArrowRight size={14} /></button>
-          {config?.ai?.enabled !== false && <label className="toggle-inline tiny"><input type="checkbox" checked={useAI} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement on test</label>}
+          {config?.ai?.enabled !== false && config?.ai?.available !== false && <label className="toggle-inline tiny"><input type="checkbox" checked={useAI} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement on test</label>}
         </div>
       </div>
       <div className="card">
@@ -234,12 +234,12 @@ function CrossExamTab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<any>(null);
-  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false);
+  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false && config?.ai?.available !== false);
   const [saved, setSaved] = useState(false);
   const run = async () => {
     if (text.trim().length < 10) { setError('Paste the opponent’s argument (at least 10 characters).'); return; }
     setBusy(true); setError(''); setResult(null); setSaved(false);
-    try { const res = await post('/api/debate/generate', { text, mode: 'cross-examination', speedBlitz: false, useAI }); setResult(res); }
+    try { const res = await post('/api/debate/generate', { text, mode: 'cross-examination', speedBlitz: false, useAI: useAI && config?.ai?.enabled !== false && config?.ai?.available !== false }); setResult(res); }
     catch (e: any) { setError(e.message || 'Could not generate questions.'); } finally { setBusy(false); }
   };
   const sections = result?.result?.sections || [];
@@ -257,7 +257,7 @@ function CrossExamTab() {
         {error && <ErrorBox>{error}</ErrorBox>}
         <div className="row gap-8 wrap mt-12">
           <button className="btn btn-primary" onClick={() => void run()} disabled={busy}>{busy ? <Spinner size={15} /> : <ClipboardList size={15} />} {busy ? 'Writing questions…' : 'Generate questions'}</button>
-          {config?.ai?.enabled !== false && <label className="toggle-inline tiny"><input type="checkbox" checked={useAI} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement</label>}
+          {config?.ai?.enabled !== false && config?.ai?.available !== false && <label className="toggle-inline tiny"><input type="checkbox" checked={useAI} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement</label>}
           <button className="btn btn-ghost" onClick={() => { setText(''); setResult(null); setError(''); }}>Clear</button>
         </div>
       </div>

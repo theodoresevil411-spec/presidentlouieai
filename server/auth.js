@@ -71,7 +71,7 @@ export function publicSettings(row) {
 }
 
 export function issueSession(res, user) {
-  const token = jwt.sign({ sub: user.id, v: 1 }, APP_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ sub: user.id, v: 1, sv: Number(user.session_version || 0) }, APP_SECRET, { expiresIn: '7d' });
   res.cookie(COOKIE_NAME, token, cookieOptions());
 }
 
@@ -87,6 +87,7 @@ export function authMiddleware(req, res, next) {
     const user = get('SELECT * FROM users WHERE id = ?', payload.sub);
     if (!user) return res.status(401).json({ error: 'Session is no longer valid.' });
     if (!user.active) return res.status(403).json({ error: 'This account has been disabled.' });
+    if (Number(payload.sv || 0) !== Number(user.session_version || 0)) return res.status(401).json({ error: 'Session is no longer valid. Please sign in again.' });
     req.user = user;
     ensureSettings(user.id);
     req.settings = get('SELECT * FROM user_settings WHERE user_id = ?', user.id);
@@ -184,9 +185,9 @@ export function registerAuthRoutes(app) {
       const ok = user && bcrypt.compareSync(normalizeRecovery(recoveryCode), user.recovery_hash);
       if (!ok) return res.status(401).json({ error: 'Username or recovery code is incorrect.' });
       const newCode = generateRecoveryCode();
-      run('UPDATE users SET password_hash = ?, recovery_hash = ? WHERE id = ?', bcrypt.hashSync(String(newPassword), 12), bcrypt.hashSync(normalizeRecovery(newCode), 10), user.id);
+      run('UPDATE users SET password_hash = ?, recovery_hash = ?, session_version = session_version + 1 WHERE id = ?', bcrypt.hashSync(String(newPassword), 12), bcrypt.hashSync(normalizeRecovery(newCode), 10), user.id);
       logActivity(user.id, 'password_recovered', 'Account recovered with recovery code');
-      res.json({ ok: true, recoveryCode: newCode, notice: 'Password changed. Save your new recovery code; the old one no longer works.' });
+      res.json({ ok: true, recoveryCode: newCode, notice: 'Password changed. Save your new recovery code; the old one no longer works. Other devices have been signed out.' });
     } catch (err) {
       req.logError?.('auth', err);
       res.status(500).json({ error: 'Could not recover account.' });
@@ -203,9 +204,11 @@ export function registerAuthRoutes(app) {
       if (!bcrypt.compareSync(String(currentPassword || ''), req.user.password_hash)) return res.status(401).json({ error: 'Current password is incorrect.' });
       const problem = passwordProblem(newPassword);
       if (problem) return res.status(400).json({ error: problem });
-      run('UPDATE users SET password_hash = ? WHERE id = ?', bcrypt.hashSync(String(newPassword), 12), req.user.id);
+      run('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?', bcrypt.hashSync(String(newPassword), 12), req.user.id);
+      const updated = get('SELECT * FROM users WHERE id = ?', req.user.id);
+      issueSession(res, updated);
       logActivity(req.user.id, 'password_changed', 'Password changed from profile');
-      res.json({ ok: true });
+      res.json({ ok: true, notice: 'Password changed. Other devices have been signed out.' });
     } catch (err) {
       req.logError?.('auth', err);
       res.status(500).json({ error: 'Could not change password.' });

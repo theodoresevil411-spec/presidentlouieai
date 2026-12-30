@@ -139,12 +139,13 @@ export function SettingsPage() {
           </div>
 
           <div className="card">
-            <div className="row between"><div className="eyebrow"><Cpu size={12} /> AI engine</div><Badge tone={config?.ai?.enabled ? 'green' : 'gold'}>{config?.ai?.enabled ? 'ONLINE' : 'LOCAL FALLBACK'}</Badge></div>
+            <div className="row between"><div className="eyebrow"><Cpu size={12} /> AI engine</div><Badge tone={config?.ai?.enabled && config?.ai?.available ? 'green' : 'gold'}>{config?.ai?.enabled && config?.ai?.available ? 'READY' : 'LOCAL FALLBACK'}</Badge></div>
             <div className="snap-row"><span className="small muted">Provider</span><strong className="small">{config?.ai?.provider || 'local'}</strong></div>
             <div className="snap-row"><span className="small muted">Model</span><strong className="small">{config?.ai?.model || '—'}</strong></div>
             <div className="snap-row"><span className="small muted">Key stored</span><strong className="small">{config?.ai?.hasKey ? 'Encrypted on server' : 'Not needed / none'}</strong></div>
+            {config?.ai?.detail && <div className="snap-row"><span className="small muted">Status</span><strong className="small">{config.ai.detail}</strong></div>}
             <div className="tiny muted mt-8">API keys are encrypted on the server and never exposed in the browser. {isOwner ? 'Configure in Owner Panel → AI Configuration.' : 'AI settings are managed by the owner.'}</div>
-            <div className="snap-row mt-8"><span className="small muted">Engine label</span><span className="tiny">{engineLabel(config?.ai?.enabled ? `${config.ai.provider}:${config.ai.model}` : 'local')}</span></div>
+            <div className="snap-row mt-8"><span className="small muted">Engine label</span><span className="tiny">{engineLabel(config?.ai?.enabled && config?.ai?.available ? `${config.ai.provider}:${config.ai.model}` : 'local')}</span></div>
           </div>
 
           <div className="card">

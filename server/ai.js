@@ -64,10 +64,57 @@ export function saveAIConfig(patch = {}) {
   return getPublicAIConfig();
 }
 
+let aiStatusCache = { key: '', at: 0, value: null };
+function aiAvailabilityKey(c, flags) {
+  return JSON.stringify([c.provider, c.baseUrl || '', c.model || '', c.apiKeyEnc ? 'key' : 'none', c.enabled !== false, flags.aiEnhancement !== false]);
+}
+
+// True when AI is turned on and the last quick probe did not prove it unreachable.
+// Before the first probe this stays true so a fresh provider can be tried once.
 export function aiEnabled() {
   const c = getAIConfig();
   const flags = getSetting('feature_flags', {}) || {};
-  return c.enabled !== false && flags.aiEnhancement !== false;
+  if (!(c.enabled !== false && flags.aiEnhancement !== false)) return false;
+  const cached = aiStatusCache;
+  if (cached.value && cached.key === aiAvailabilityKey(c, flags) && Date.now() - cached.at < 60_000 && !cached.value.available) return false;
+  return true;
+}
+
+// Short, cached provider check so the UI can say truthfully whether replies come
+// from a model or from the built-in local reasoning engine.
+export async function getAIStatus({ force = false } = {}) {
+  const c = getAIConfig();
+  const flags = getSetting('feature_flags', {}) || {};
+  const enabled = c.enabled !== false && flags.aiEnhancement !== false;
+  const key = aiAvailabilityKey(c, flags);
+  const cached = aiStatusCache;
+  if (!force && cached.value && cached.key === key && Date.now() - cached.at < 60_000) return cached.value;
+  let available = false, mode = 'local', detail = '';
+  if (!enabled) {
+    detail = 'AI enhancement is turned off. Using the local reasoning engine.';
+  } else if (c.provider === 'ollama') {
+    try {
+      const res = await fetch(endpoint(c.baseUrl || 'http://127.0.0.1:11434', '/api/tags'), { signal: AbortSignal.timeout(800) });
+      if (res.ok) {
+        const data = await res.json();
+        const models = (data.models || []).map((m) => m.name);
+        available = models.some((m) => m === c.model || m.startsWith(`${c.model}:`) || c.model.startsWith(m));
+        if (available) { mode = 'ollama'; detail = `Ollama · ${c.model}`; }
+        else detail = `Ollama is running, but model ${c.model} is not installed. Using the local reasoning engine.`;
+      } else {
+        detail = `Ollama returned HTTP ${res.status}. Using the local reasoning engine.`;
+      }
+    } catch {
+      detail = 'Ollama is not reachable. Using the local reasoning engine.';
+    }
+  } else {
+    available = Boolean(c.apiKeyEnc);
+    if (available) { mode = 'remote'; detail = `${c.provider} · ${c.model} (key stored)`; }
+    else detail = 'No API key is stored. Using the local reasoning engine.';
+  }
+  const value = { available, mode, provider: c.provider, model: c.model, detail };
+  aiStatusCache = { key, at: Date.now(), value };
+  return value;
 }
 
 function logUsage(userId, task, cfg, latencyMs, promptChars, outputChars, success, error = '') {
@@ -117,7 +164,7 @@ function endpoint(baseUrl, suffix) {
 
 export async function callAI({ task = 'chat', system = '', prompt = '', history = [], json = false, temperature, maxTokens, userId = null, timeoutMs = 60000, configOverride = null } = {}) {
   const cfg = configOverride ? { ...getAIConfig(), ...configOverride } : getAIConfig();
-  if (!configOverride && !aiEnabled()) throw new AIUnavailableError('AI enhancement is turned off in feature settings.');
+  if (!configOverride && !aiEnabled()) throw new AIUnavailableError('AI enhancement is turned off or no provider is available.');
   const started = performance.now();
   const promptChars = String(system).length + String(prompt).length + history.reduce((n, m) => n + String(m.content || '').length, 0);
   const apiKey = configOverride?.apiKey || decryptSecret(cfg.apiKeyEnc);

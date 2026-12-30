@@ -25,7 +25,7 @@ export function ResponseGeneratorPage() {
   const [text, setText] = useState(() => sessionStorage.getItem('louie:rebuttal-input') || '');
   const [mode, setMode] = useState('concise');
   const [blitz, setBlitz] = useState(false);
-  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false);
+  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false && config?.ai?.available !== false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<any>(null);
@@ -34,14 +34,14 @@ export function ResponseGeneratorPage() {
   const resRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { sessionStorage.removeItem('louie:rebuttal-input'); }, []);
-  useEffect(() => { if (config?.ai?.enabled === false) setUseAI(false); }, [config?.ai?.enabled]);
+  useEffect(() => { if (config?.ai?.enabled === false || config?.ai?.available === false) setUseAI(false); }, [config?.ai?.enabled, config?.ai?.available]);
 
   const selected = MODES.find((m) => m.id === mode)!;
   const run = async () => {
     if (text.trim().length < 10) { setError('Paste an argument or claim to rebut (at least 10 characters).'); return; }
     setBusy(true); setError(''); setResult(null); setSaved(false);
     try {
-      const res = await post('/api/debate/generate', { text, mode, speedBlitz: blitz, useAI });
+      const res = await post('/api/debate/generate', { text, mode, speedBlitz: blitz, useAI: useAI && config?.ai?.enabled !== false && config?.ai?.available !== false });
       setResult(res); setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
     } catch (e: any) { setError(e.message || 'Response generation failed.'); }
     finally { setBusy(false); }
@@ -63,7 +63,7 @@ export function ResponseGeneratorPage() {
           {error && <ErrorBox>{error}</ErrorBox>}
           <div className="row gap-8 wrap mt-12">
             <button className={cx('blitz-toggle', blitz && 'active')} onClick={() => setBlitz((b) => !b)} title="Speed Blitz gives ultra-short, highly targeted lines. Use it when you need a fast answer mid-debate."><Zap size={17} /><span><strong>SPEED BLITZ MODE</strong><small>{blitz ? 'On — short, targeted lines (about 28 words each)' : 'Off — full responses'}</small></span><i className="switch-dot" /></button>
-            <label className="toggle-inline small"><input type="checkbox" checked={useAI} disabled={config?.ai?.enabled === false} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement {config?.ai?.enabled === false ? '(offline)' : ''}</label>
+            <label className="toggle-inline small"><input type="checkbox" checked={useAI} disabled={config?.ai?.enabled === false || config?.ai?.available === false} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement {config?.ai?.enabled === false || config?.ai?.available === false ? '(offline)' : ''}</label>
             <div className="grow" />
             <button className="btn btn-primary btn-lg" onClick={() => void run()} disabled={busy}>{busy ? <Spinner size={17} /> : blitz ? <Zap size={17} /> : <Sparkles size={17} />} {busy ? 'Generating…' : blitz ? 'Fire Speed Blitz' : 'Generate response'}</button>
           </div>

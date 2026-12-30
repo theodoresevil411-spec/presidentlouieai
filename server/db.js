@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT NOT NULL DEFAULT 'student',
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL,
-  last_login TEXT
+  last_login TEXT,
+  session_version INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS user_settings (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -257,6 +258,8 @@ function applySchema(handle) {
   ensureColumn(handle, 'user_settings', 'rank_tier', 'TEXT');
   ensureColumn(handle, 'user_settings', 'rank_score', 'INTEGER');
   ensureColumn(handle, 'user_settings', 'rank_at', 'TEXT');
+  // Bumped when the password changes so older session tokens stop working.
+  ensureColumn(handle, 'users', 'session_version', 'INTEGER NOT NULL DEFAULT 0');
 }
 
 export function openDatabase(filePath, { initialize = false } = {}) {

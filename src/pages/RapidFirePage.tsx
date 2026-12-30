@@ -47,6 +47,11 @@ export function RapidFirePage() {
   const bestRef = useRef(best);
   bestRef.current = best;
   const statsRef = useRef({ score: 0, correct: 0, answered: 0, streak: 0, bestStreak: 0 });
+  const advanceTimerRef = useRef<number | null>(null);
+
+  const clearAdvanceTimer = useCallback(() => {
+    if (advanceTimerRef.current != null) { window.clearTimeout(advanceTimerRef.current); advanceTimerRef.current = null; }
+  }, []);
 
   useEffect(() => {
     get('/api/rapid-fire')
@@ -55,8 +60,11 @@ export function RapidFirePage() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => () => { if (advanceTimerRef.current != null) window.clearTimeout(advanceTimerRef.current); }, []);
+
   const finishGame = useCallback(async () => {
     if (phaseRef.current !== 'playing') return;
+    clearAdvanceTimer();
     phaseRef.current = 'done';
     lockedRef.current = true;
     setPhase('done');
@@ -70,19 +78,20 @@ export function RapidFirePage() {
       return next;
     });
     try { await post('/api/rapid-fire/finish', { score: s.score, correct: s.correct, answered: s.answered }); } catch { /* score still shown */ }
-  }, []);
+  }, [clearAdvanceTimer]);
 
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || feedback) return;
     const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, feedback]);
 
   useEffect(() => {
     if (phase === 'playing' && timeLeft <= 0) void finishGame();
   }, [phase, timeLeft, finishGame]);
 
   const advance = useCallback(() => {
+    clearAdvanceTimer();
     const next = indexRef.current + 1;
     if (next >= questionsRef.current.length) { void finishGame(); return; }
     indexRef.current = next;
@@ -92,10 +101,11 @@ export function RapidFirePage() {
     setLocked(false);
     lockedRef.current = false;
     setBusy(false);
-  }, [finishGame]);
+  }, [finishGame, clearAdvanceTimer]);
 
   const start = async () => {
     if (busy) return;
+    clearAdvanceTimer();
     setBusy(true); setError('');
     try {
       const d = await post('/api/rapid-fire/start', {});
@@ -142,7 +152,11 @@ export function RapidFirePage() {
       }
       setAnswered(s.answered);
       setBusy(false);
-      window.setTimeout(() => { if (phaseRef.current === 'playing') advance(); }, 1250);
+      const delay = res.correct ? 1100 : 2600;
+      advanceTimerRef.current = window.setTimeout(() => {
+        advanceTimerRef.current = null;
+        if (phaseRef.current === 'playing') advance();
+      }, delay);
     } catch (e: any) {
       if (phaseRef.current !== 'playing') return;
       lockedRef.current = false; setLocked(false); setSelected(null); setBusy(false);
@@ -154,6 +168,10 @@ export function RapidFirePage() {
     if (phase !== 'playing') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (feedback) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); advance(); }
+        return;
+      }
       const n = Number(e.key);
       if (n >= 1 && n <= 4 && questionsRef.current[indexRef.current]?.options.length >= n) {
         e.preventDefault();
@@ -163,7 +181,7 @@ export function RapidFirePage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, index]);
+  }, [phase, index, feedback, advance]);
 
   if (loading) return <div className="page-content"><Loading label="Warming up Rapid Fire…" /></div>;
   if (error && phase === 'idle' && !questions.length) return <div className="page-content"><ErrorBox onRetry={() => window.location.reload()}>{error}</ErrorBox></div>;
@@ -196,7 +214,7 @@ export function RapidFirePage() {
               <p className="muted">Questions come from every lesson in the academy: logic, philosophy, rhetoric, powerscaling, and the new Metaphysics Deep Dive. Each answer is checked on the server, so no peeking.</p>
               <ul className="rapid-rules">
                 <li><Zap size={14} /> <span>10 points for a correct answer. A hot streak adds up to +10 more.</span></li>
-                <li><Timer size={14} /> <span>You have 60 seconds. A wrong answer resets your streak.</span></li>
+                <li><Timer size={14} /> <span>You have 60 seconds. The timer pauses while you read an answer. A wrong answer resets your streak.</span></li>
                 <li><Trophy size={14} /> <span>Your best score is saved on this device.</span></li>
               </ul>
               <button className="btn btn-primary btn-lg" onClick={() => void start()} disabled={busy}>
@@ -257,7 +275,7 @@ export function RapidFirePage() {
             })}
           </div>
           <div className="rapid-footer">
-            <span className="tiny muted">Tip: press 1, 2, 3, or 4 on your keyboard to answer.</span>
+            <span className="tiny muted">{feedback ? 'Timer paused. Press Enter or Space for the next question.' : 'Tip: press 1, 2, 3, or 4 on your keyboard to answer.'}</span>
             {feedback && (
               <div className={cx('rapid-feedback', feedback.correct ? 'ok' : 'bad')}>
                 <strong>{feedback.correct ? 'Correct!' : `Not quite. The answer is ${LETTERS[feedback.correctChoice]}.`}</strong>

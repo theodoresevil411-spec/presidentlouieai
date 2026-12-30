@@ -70,6 +70,8 @@ async function main() {
   check('Cadet session is active with mode student', meCadet.status === 200 && meCadet.data?.user?.username === cadetName && meCadet.data?.settings?.mode === 'student');
   const cfg = await cadet.get('/api/config/public');
   check('App config lists whiteboard defaults and leaks no secrets', cfg.status === 200 && cfg.data?.whiteboard?.playbackSpeed !== undefined && !JSON.stringify(cfg.data).toLowerCase().includes('apikey'), `status=${cfg.status}`);
+  const cfgAi = cfg.data?.ai;
+  check('App config reports truthful AI availability', cfgAi && typeof cfgAi.available === 'boolean' && ['local', 'ollama', 'remote'].includes(cfgAi.mode) && cfgAi.available === (cfgAi.mode !== 'local') && typeof cfgAi.detail === 'string' && cfgAi.detail.length > 0, `mode=${cfgAi?.mode} available=${cfgAi?.available}`);
 
   section('Role and mode authorization');
   const cadetOwnerArea = await cadet.get('/api/owner/overview');
@@ -281,6 +283,11 @@ async function main() {
   check('Local assistant answers personal progress questions from student context', /Your next lesson is "Test Lesson"/.test(laMe.answer) && /mastered 5 of 227/.test(laMe.answer) && /T3/.test(laMe.answer) && /2 days/.test(laMe.answer), laMe.answer.slice(0, 100));
   const chatPersonal = await cadet.post('/api/assistant/chat', { message: 'What is my next lesson?' });
   check('Assistant chat returns a next-lesson answer in local mode', chatPersonal.status === 200 && (chatPersonal.data?.engine !== 'local' || /next lesson/i.test(chatPersonal.data?.answer || '')), `status=${chatPersonal.status} engine=${chatPersonal.data?.engine}`);
+  const laLocked = localAssistantReply('What is grounding in metaphysics?', [], { unlockedIds: [] });
+  check('Local assistant returns clickable lesson links and safe map links for locked lessons', Array.isArray(laGround.links) && laGround.links.some((l) => l.to.startsWith('/learn/')) && Array.isArray(laLocked.links) && laLocked.links.length > 0 && laLocked.links.every((l) => l.to === '/teachmap' && l.state?.focusLesson) && /unlocks later/i.test(laLocked.answer), `open=${laGround.links?.length} locked=${laLocked.links?.length}`);
+  check('Assistant chat returns lesson links in local mode', chatPersonal.status === 200 && (chatPersonal.data?.engine !== 'local' || (chatPersonal.data?.links?.some((l) => l.to === '/teachmap' || l.to.startsWith('/learn/')) && chatPersonal.data?.links?.some((l) => l.to.startsWith('/learn/')))), `links=${chatPersonal.data?.links?.length}`);
+  const chatLocked = await cadet.post('/api/assistant/chat', { message: 'What is grounding in metaphysics?' });
+  check('Assistant chat sends locked lesson links to the Teach Map', chatLocked.status === 200 && (chatLocked.data?.engine !== 'local' || (chatLocked.data?.links?.length === 1 && chatLocked.data.links[0].to === '/teachmap' && Boolean(chatLocked.data.links[0].state?.focusLesson))), `engine=${chatLocked.data?.engine} links=${JSON.stringify(chatLocked.data?.links)}`);
   const unauth = await anon.get('/api/dashboard');
   check('Protected routes reject anonymous requests', unauth.status === 401, `status=${unauth.status}`);
   section('Philosophy track, new packs, and skill levels');
@@ -435,6 +442,21 @@ async function main() {
   check('Logout works', logout.status === 200);
   const afterLogout = await cadet.get('/api/auth/me');
   check('Session is cleared after logout', afterLogout.status === 401, `status=${afterLogout.status}`);
+
+  section('Session security');
+  const secA = new Client('secA'), secB = new Client('secB');
+  const secName = `Sec_${stamp}`.slice(0, 20);
+  const secReg = await secA.post('/api/auth/register', { username: secName, password: 'First#Pass123', displayName: 'Security Tester' });
+  const secLogin = await secB.post('/api/auth/login', { username: secName, password: 'First#Pass123' });
+  const secChange = await secA.post('/api/auth/change-password', { currentPassword: 'First#Pass123', newPassword: 'Second#Pass456' });
+  const secAOk = await secA.get('/api/auth/me');
+  const secBOld = await secB.get('/api/auth/me');
+  check('Password change keeps this session and signs out other sessions', secReg.status === 201 && secLogin.status === 200 && secChange.status === 200 && secAOk.status === 200 && secBOld.status === 401, `change=${secChange.status} current=${secAOk.status} other=${secBOld.status}`);
+  const secLogin2 = await secB.post('/api/auth/login', { username: secName, password: 'Second#Pass456' });
+  const secRecover = await anon.post('/api/auth/recover', { username: secName, recoveryCode: secReg.data?.recoveryCode, newPassword: 'Third#Pass789' });
+  const secAOld = await secA.get('/api/auth/me');
+  const secBOld2 = await secB.get('/api/auth/me');
+  check('Account recovery signs out all existing sessions', secLogin2.status === 200 && secRecover.status === 200 && Boolean(secRecover.data?.recoveryCode) && secAOld.status === 401 && secBOld2.status === 401, `recover=${secRecover.status} a=${secAOld.status} b=${secBOld2.status}`);
 }
 
 main().catch((err) => { failed++; failures.push(`Unhandled error: ${err.message}`); console.error(err); }).finally(() => {

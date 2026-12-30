@@ -700,7 +700,7 @@ function AIConfigTab() {
           </div>
           <div className="card">
             <div className="eyebrow">Current public state</div>
-            <div className="snap-row"><span className="small muted">App AI visible</span><strong className="small">{config?.ai?.enabled ? 'Enabled' : 'Off / fallback'}</strong></div>
+            <div className="snap-row"><span className="small muted">App AI status</span><strong className="small">{config?.ai?.enabled && config?.ai?.available ? 'Model ready' : (config?.ai?.enabled ? 'Local fallback' : 'Off / fallback')}</strong></div>
             <div className="snap-row"><span className="small muted">Provider</span><strong className="small">{data?.config?.provider}</strong></div>
             <div className="snap-row"><span className="small muted">Model</span><strong className="small">{data?.config?.model}</strong></div>
             <div className="snap-row"><span className="small muted">Stored key</span><strong className="small">{data?.config?.hasKey ? 'Yes (hidden)' : 'No'}</strong></div>
@@ -1036,7 +1036,7 @@ function BackupsTab() {
           <div className="snap-row"><span className="small muted">Version</span><strong className="small">{config?.version || health?.version || '1.0.0'}</strong></div>
           <div className="snap-row"><span className="small muted">Uptime</span><strong className="small">{Math.round((health?.uptimeSec || 0) / 60)} minutes</strong></div>
           <div className="snap-row"><span className="small muted">Deployment</span><strong className="small">{health?.desktopServer ? 'Desktop server' : 'Web / local server'}</strong></div>
-          <div className="snap-row"><span className="small muted">AI engine</span><strong className="small">{config?.ai?.enabled ? `${config.ai.provider} · ${config.ai.model}` : 'Local fallback'}</strong></div>
+          <div className="snap-row"><span className="small muted">AI engine</span><strong className="small">{config?.ai?.enabled && config?.ai?.available ? `${config.ai.provider} · ${config.ai.model}` : 'Local fallback'}</strong></div>
           <div className="tiny muted mt-8">For logs, performance metrics, API connectivity probes, feature flags, and the debug console, switch to Developer Mode.</div>
         </div>
         <div className="card">

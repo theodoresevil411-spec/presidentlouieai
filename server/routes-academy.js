@@ -4,7 +4,7 @@ import { authMiddleware, requireOwner, publicSettings } from './auth.js';
 import { VERSION } from './config.js';
 import { BRANCHES, CURRICULUM, CURRICULUM_BY_ID } from './curriculum.js';
 import { PACKS, findPack, buildPackPayload } from './packs.js';
-import { getAIConfig, getPublicAIConfig, aiEnabled, callAI, AIUnavailableError, sttStatus, cleanProse } from './ai.js';
+import { getAIConfig, getPublicAIConfig, getAIStatus, aiEnabled, callAI, AIUnavailableError, sttStatus, cleanProse } from './ai.js';
 import { sanitizeLessonRow, localProfessorAnswer, evaluateOpenResponse, lessonPromptContext, loadLessonFull } from './professor.js';
 import { getDailyChallenges, getAchievements, computeUserStats } from './knowledge.js';
 import { DEFAULT_FEATURES, DEFAULT_WHITEBOARD } from './seed.js';
@@ -138,8 +138,9 @@ export function registerAcademyRoutes(app) {
     const pub = getPublicAIConfig();
     const flags = { ...DEFAULT_FEATURES, ...(getSetting('feature_flags', {}) || {}) };
     const wb = { ...DEFAULT_WHITEBOARD, ...(getSetting('whiteboard_config', {}) || {}) };
+    const aiStatus = await getAIStatus();
     res.json({
-      version: VERSION, ai: { enabled: pub.enabled !== false && flags.aiEnhancement !== false, provider: pub.provider, model: pub.model, hasKey: pub.hasKey }, stt: sttStatus(),
+      version: VERSION, ai: { enabled: pub.enabled !== false && flags.aiEnhancement !== false, provider: pub.provider, model: pub.model, hasKey: pub.hasKey, available: aiStatus.available, mode: aiStatus.mode, detail: aiStatus.detail }, stt: sttStatus(),
       features: flags, whiteboard: wb, branches: BRANCHES, isDesktop: req.headers['user-agent']?.includes('Electron') || false, serverTime: now(),
     });
   });
@@ -466,7 +467,7 @@ export function registerAcademyRoutes(app) {
       const context = isFloating ? 'floating' : 'assistant';
       const conv = getOrCreateConversation(req.user.id, req.body?.conversationId, context, isFloating ? 'Floating Assistant' : 'Command Center Chat');
       const history = all('SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 10', conv.id).reverse();
-      let answer, engine = 'local';
+      let answer, engine = 'local', links = [];
       const { localAssistantReply } = await import('./professor.js');
       let learnerContext = {};
       try {
@@ -480,6 +481,7 @@ export function registerAcademyRoutes(app) {
           || null;
         const stats = computeUserStats(req.user.id);
         learnerContext = {
+          unlockedIds: openList.map((l) => l.id),
           nextLesson: nextLesson ? { id: nextLesson.id, title: nextLesson.title, branch: nextLesson.branch, description: nextLesson.description } : null,
           mastered: lessonList.filter((l) => l.progress.status === 'mastered').length,
           totalLessons: lessonList.length,
@@ -490,16 +492,18 @@ export function registerAcademyRoutes(app) {
       } catch { /* personal context is optional */ }
       const local = localAssistantReply(message, history, learnerContext);
       answer = local.answer;
+      links = Array.isArray(local.links) ? local.links : [];
       if (aiEnabled()) {
         try {
           const cfg = getAIConfig();
           const ai = await callAI({ task: 'assistant', system: `${cfg.prompts.assistant}\n${cfg.systemPrompt || ''}`, prompt: message, history, userId: req.user.id, maxTokens: 320, timeoutMs: 45000 });
-          answer = cleanProse(ai.text) || answer; engine = ai.engine;
+          const aiText = cleanProse(ai.text);
+          if (aiText) { answer = aiText; engine = ai.engine; links = []; }
         } catch { engine = 'local'; }
       }
       addMessage(conv.id, 'user', message, 'user');
       addMessage(conv.id, 'assistant', answer, engine);
-      res.json({ answer, engine, conversationId: conv.id });
+      res.json({ answer, engine, conversationId: conv.id, links });
     } catch (err) { req.logError?.('assistant', err); res.status(500).json({ error: 'The assistant could not reply.' }); }
   });
 

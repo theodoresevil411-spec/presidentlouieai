@@ -41,7 +41,7 @@ function AnalyzerPanel() {
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState('full');
-  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false);
+  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false && config?.ai?.available !== false);
   const [busy, setBusy] = useState(false);
   const [loadStep, setLoadStep] = useState(0);
   const [error, setError] = useState('');
@@ -59,7 +59,7 @@ function AnalyzerPanel() {
     if (text.trim().length < 15) { setError('Paste at least 15 characters of an argument to analyze.'); return; }
     setBusy(true); setError(''); setResult(null); setSaved(false);
     try {
-      const res = await post('/api/debate/analyze', { text, title: title.trim(), mode, useAI });
+      const res = await post('/api/debate/analyze', { text, title: title.trim(), mode, useAI: useAI && config?.ai?.enabled !== false && config?.ai?.available !== false });
       setResult(res); setSaved(false);
       setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     } catch (e: any) { setError(e.message || 'Analysis failed.'); }
@@ -133,7 +133,7 @@ function AnalyzerPanel() {
         <div className="analyzer-actions">
           <div className="row gap-10 wrap">
             <span className="tiny muted">{text.trim().length.toLocaleString()} / 12,000 characters</span>
-            <label className="toggle-inline small" title="Use the configured AI model for the full report. Local analysis always runs first."><input type="checkbox" checked={useAI && mode === 'full'} disabled={mode !== 'full' || config?.ai?.enabled === false} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement {mode !== 'full' ? '(full report only)' : config?.ai?.enabled === false ? '(AI offline)' : ''}</label>
+            <label className="toggle-inline small" title="Use the configured AI model for the full report. Local analysis always runs first."><input type="checkbox" checked={useAI && mode === 'full'} disabled={mode !== 'full' || config?.ai?.enabled === false || config?.ai?.available === false} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement {mode !== 'full' ? '(full report only)' : config?.ai?.enabled === false || config?.ai?.available === false ? '(AI offline)' : ''}</label>
           </div>
           <div className="row gap-8">
             <button className="btn btn-ghost" onClick={() => { setText(''); setTitle(''); setResult(null); setError(''); setFileNote(''); }} disabled={busy}><XCircle size={15} /> Clear</button>
@@ -300,7 +300,7 @@ function ScorerPanel() {
   const [topic, setTopic] = useState('');
   const [text, setText] = useState('');
   const [opponentText, setOpponentText] = useState('');
-  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false);
+  const [useAI, setUseAI] = useState(config?.ai?.enabled !== false && config?.ai?.available !== false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<any>(null);
@@ -310,7 +310,7 @@ function ScorerPanel() {
   const judge = async () => {
     if (text.trim().length < 25) { setError('Paste at least 25 characters of your speech or case.'); return; }
     setBusy(true); setError(''); setResult(null); setSaved(false);
-    try { const res = await post('/api/debate/score', { topic, text, opponentText, useAI }); setResult(res); setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth' }), 80); }
+    try { const res = await post('/api/debate/score', { topic, text, opponentText, useAI: useAI && config?.ai?.enabled !== false && config?.ai?.available !== false }); setResult(res); setTimeout(() => resRef.current?.scrollIntoView({ behavior: 'smooth' }), 80); }
     catch (e: any) { setError(e.message || 'Scoring failed.'); }
     finally { setBusy(false); }
   };
@@ -334,7 +334,7 @@ function ScorerPanel() {
         <label className="field"><span className="field-label">Your speech or case</span><textarea className="input" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste at least 25 characters of your debate case, opening, or rebuttal…" /></label>
         {error && <ErrorBox>{error}</ErrorBox>}
         <div className="between row wrap gap-8">
-          <label className="toggle-inline small"><input type="checkbox" checked={useAI} disabled={config?.ai?.enabled === false} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement {config?.ai?.enabled === false ? '(offline)' : ''}</label>
+          <label className="toggle-inline small"><input type="checkbox" checked={useAI} disabled={config?.ai?.enabled === false || config?.ai?.available === false} onChange={(e) => setUseAI(e.target.checked)} /> AI enhancement {config?.ai?.enabled === false || config?.ai?.available === false ? '(offline)' : ''}</label>
           <button className="btn btn-primary" onClick={() => void judge()} disabled={busy}>{busy ? <Spinner size={16} /> : <Gavel size={16} />} {busy ? 'Judging…' : 'Score my debate'}</button>
         </div>
         {busy && <div className="analysis-loading"><Spinner size={22} /><div><strong>President Louie is judging every category…</strong><div className="muted small">Structure, validity, evidence, rebuttals, consistency, clarity, responsiveness, burden, depth.</div></div></div>}

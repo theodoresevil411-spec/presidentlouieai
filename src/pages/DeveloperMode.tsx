@@ -267,7 +267,7 @@ function AiTestTab() {
     <div className="dev-tab-body">
       <div className="ai-layout">
         <div className="card">
-          <div className="card-head"><div><div className="eyebrow"><Cpu size={12} /> AI response testing</div><h3>Send a raw prompt to the model</h3></div><Badge tone={config?.ai?.enabled ? 'green' : 'gold'}>{config?.ai?.enabled ? `${config?.ai?.provider} · ${config?.ai?.model}` : 'Local fallback'}</Badge></div>
+          <div className="card-head"><div><div className="eyebrow"><Cpu size={12} /> AI response testing</div><h3>Send a raw prompt to the model</h3></div><Badge tone={config?.ai?.enabled && config?.ai?.available ? 'green' : 'gold'}>{config?.ai?.enabled && config?.ai?.available ? `${config?.ai?.provider} · ${config?.ai?.model}` : `Local fallback${config?.ai?.provider ? ` (${config.ai.provider} unreachable)` : ''}`}</Badge></div>
           <Field label="Test prompt" required><textarea className="input" rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} /></Field>
           <Field label="System prompt (optional)"><textarea className="input" rows={2} value={system} onChange={(e) => setSystem(e.target.value)} placeholder="Override the system instruction for this test only." /></Field>
           <div className="form-row two">

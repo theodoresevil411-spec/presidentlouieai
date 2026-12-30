@@ -199,8 +199,8 @@ export function AppShell() {
             </a>
           ))}
           <div className="sidebar-ai">
-            <span className={cx('status-dot', firstLesson?.enabled ? 'online' : 'offline')} />
-            <div><div className="tiny strong">{firstLesson?.enabled ? 'AI Engine Online' : 'Local Engine'}</div><div className="tiny muted">{firstLesson?.enabled ? `${firstLesson.provider} · ${firstLesson.model}` : 'Server reasoning fallback'}</div></div>
+            <span className={cx('status-dot', firstLesson?.enabled && firstLesson?.available ? 'online' : 'offline')} />
+            <div title={firstLesson?.detail || ''}><div className="tiny strong">{firstLesson?.enabled && firstLesson?.available ? (firstLesson.mode === 'ollama' ? 'Ollama Online' : 'AI Provider Ready') : 'Local Engine'}</div><div className="tiny muted">{firstLesson?.enabled && firstLesson?.available ? `${firstLesson.provider} · ${firstLesson.model}` : 'Local reasoning fallback'}</div></div>
           </div>
           <div className="sidebar-user">
             <LouieBadge size={34} />

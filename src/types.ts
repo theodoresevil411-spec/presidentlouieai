@@ -12,7 +12,7 @@ export interface SkillLevelOption {
 }
 export interface PublicConfig {
   version: string;
-  ai: { enabled: boolean; provider: string; model: string; hasKey: boolean };
+  ai: { enabled: boolean; provider: string; model: string; hasKey: boolean; available?: boolean; mode?: 'local' | 'ollama' | 'remote'; detail?: string };
   stt: { available: boolean; engine: string; localFallback: boolean; remote: boolean; note: string };
   features: Record<string, boolean>;
   whiteboard: { grid: boolean; snap: boolean; defaultColor: string; playbackSpeed: number };
