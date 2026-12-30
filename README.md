@@ -1,6 +1,6 @@
 # PRESIDENT LOUIE AI — Debate University
 
-An AI debate university with an animated bulldog professor (based on the supplied President Louie artwork), a synchronized interactive whiteboard, and a full debate lab. The curriculum holds 227 lessons across four tracks: the Main Path, PowerScaler, Philosophy, and the ordered 32-lesson Metaphysics Deep Dive.
+An AI debate university with an animated bulldog professor (based on the supplied President Louie artwork), a synchronized interactive whiteboard, and a full debate lab. The curriculum holds 227 lessons across four tracks: the Main Path, PowerScaler, Philosophy, and the ordered 32-lesson Metaphysics Deep Dive. Two extra study hubs sit beside the lessons: **The Big 100** has 100 idea cards with examples, progress marks, and a server-checked quiz, and **Logic Lab** builds truth tables and checks whether an argument's conclusion follows from its premises.
 
 It runs as a **web app** (browser) and as a **desktop app** (Electron for Windows, macOS and Linux) on one shared local SQLite database.
 
@@ -114,6 +114,8 @@ Costs: a Render instance with a persistent disk needs a paid plan (Starter). A f
 - **Learn**: catalog of all published lessons, with search, branch and status filters, and a **What unlocks what** map. The Main Path starts with **Argument structure: how reasons support a claim**, then **Premises and conclusions: roles within reasoning**, and grows into logic, rhetoric, and philosophy. The PowerScaler (24 lessons), Philosophy (45 lessons), and Metaphysics Deep Dive (32 lessons) tracks sit beside it.
 - **Metaphysics Deep Dive**: 32 metaphysics Infinity lessons in one prerequisite chain (orders 196–227), from Ontology to Epistemic closure. Each lesson has four board steps, a quiz, teach-back and application prompts, and glossary terms. It has its own Teach Map tab, lesson pack, and pack challenge.
 - **Rapid Fire** (`/rapid-fire`): a 60-second quiz sprint that pulls live questions from every published lesson. Answers are checked on the server, streaks add bonus points, and the best score stays on the device. The timer pauses while the answer explanation is shown; press Enter or Space to skip ahead to the next question.
+- **Big 100** (`/big100`): 100 curated ideas across 10 categories: logical forms, fallacies, rhetorical devices, debate tactics, philosophical ideas, cognitive biases, study methods, thought experiments, Latin and debate terms, and speaking skills. Browse and search all 100 cards. Each card has a short explanation, a concrete example, a way to try it, and a link to a useful tool. Opening a card marks it explored on the device, with progress and reset controls. A daily pick and random pick help you find something new. The **Name That Idea** quiz has 8 questions, checks answers on the server, and keeps your best score on the device.
+- **Logic Lab** (`/logic-lab`): a truth-table builder and validity checker. Enter a formula with symbols such as `~`, `&`, `|`, `->`, and `<->` (words like `not`, `and`, `or`, `implies`, and `iff` also work), or load presets such as De Morgan's Law and Peirce's Law. The table marks each row true or false and classifies the formula as a tautology, contradiction, or contingent. The validity checker tests premises and a conclusion across every assignment, accepts valid arguments such as modus ponens, flags invalid forms such as affirming the consequent, shows a counterexample row, and notes vacuous validity when premises conflict. Up to 4 letter variables and 8 premises.
 - **Review Hub** (`/review`): one flashcard deck built from all 800+ lesson glossary terms. Filter by subject, search, use **Unknown only** to drill gaps, and mark known terms on the device.
 - **Daily Paradox**: one deterministic philosophy question per day from the Metaphysics Deep Dive, with a hint, a model answer, and a lesson or Teach Map link.
 - **Lesson player**: Louie and live captions sit beside a wide whiteboard, with tabs under the board. Animated Louie (voice + captions), the synchronized whiteboard that draws every step live, step timeline, playback controls, and "ask Louie" (simpler, analogy, example, redraw). Tabs are named **Learn**, **Ask Louie**, and **Check yourself**. The Learn tab has a plain-language **Words to know** glossary, and an **In simple words** card shows a short version and an example for each step. Mastery needs three checks: **Quick quiz** (75 to pass), **Explain it back** (60 to pass), and **Use it in a debate** (60 to pass). Students can retry any check.
@@ -130,7 +132,7 @@ Costs: a Render instance with a persistent disk needs a paid plan (Starter). A f
 - **Practice Arena**: 8 distinct AI opponents with topics, sides, difficulty, rounds and a scorecard.
 
 **Workspace & extra tools (13)**
-Argument DNA, Opponent Simulation (Practice Arena), Knowledge Dependency Map, Argument Builder, Fallacy Detector, Premise Extractor, Cross-Examination Generator, Logic Playground (truth tables, tautology checks), Debate Replay (in Debate History), Jargon Translator (in Knowledge Library), Argument Strength Tester, Achievements, Daily Challenges, plus the **Export Center** (JSON, Markdown, CSV downloads). Whiteboard Studio saves/loads boards, exports PNG/SVG, and supports replay.
+Argument DNA, Opponent Simulation (Practice Arena), Knowledge Dependency Map, Argument Builder, Fallacy Detector, Premise Extractor, Cross-Examination Generator, Logic Lab (truth tables, validity checks, counterexamples), Debate Replay (in Debate History), Jargon Translator (in Knowledge Library), Argument Strength Tester, Achievements, Daily Challenges, plus the **Export Center** (JSON, Markdown, CSV downloads). Whiteboard Studio saves/loads boards, exports PNG/SVG, and supports replay.
 
 **Account viewer (Owner Panel → Users)**
 - Click **View** on any account, including the owner account, to open a read-only profile.
@@ -204,7 +206,7 @@ functions/api/[[path]].js  Cloudflare Pages Function: forwards /api/* to API_ORI
 wrangler.toml      Cloudflare Pages config (presidentlouie-ai) with API_ORIGIN
 scripts/build-cf-wasm.mjs  Copies sql.js WASM into cloudflare/sql-wasm.wasm
 render.yaml        Render Blueprint (web service with a 1 GB disk)
-tests/api-test.mjs End-to-end API test (157 checks)
+tests/api-test.mjs End-to-end API test (169 checks)
 public/            Louie artwork assets (original, cutout, icon)
 data/              SQLite database, .app_secret, backups (created at runtime; ignored by git)
 ```
@@ -221,9 +223,9 @@ With the server running on a **fresh** database (`data/` deleted before start) a
 OWNER_USERNAME=your-owner-name OWNER_PASSWORD=your-owner-password npm test
 ```
 
-The test covers: health and SPA fallback, registration rules, reserved owner name, duplicate usernames, login/logout, role and mode authorization (403 for students, owner-only API and developer API), whiteboard sync checksum parity, all owner commands, lesson mastery endpoints, the four tracks including the 32-lesson Metaphysics chain, all 23 lesson packs and pack challenges, Rapid Fire, Daily Paradox, Review Hub glossary data, local assistant quality, whiteboard save/load/update, every analyzer mode, generator + Speed Blitz, scorer, practice arena, live text analysis, library, jargon list, saved items, dashboard, achievements, debate history, JSON/Markdown export, settings, assistant chat, the 600-question adaptive Skill Quiz, truthful AI status, assistant reply links, session invalidation after password change or recovery, and unauthenticated rejection.
+The test covers: health and SPA fallback, registration rules, reserved owner name, duplicate usernames, login/logout, role and mode authorization (403 for students, owner-only API and developer API), whiteboard sync checksum parity, all owner commands, lesson mastery endpoints, the four tracks including the 32-lesson Metaphysics chain, all 23 lesson packs and pack challenges, Rapid Fire, Daily Paradox, Review Hub glossary data, local assistant quality, the Big 100 catalog and server-checked quiz, Logic Lab truth tables and validity checks, whiteboard save/load/update, every analyzer mode, generator + Speed Blitz, scorer, practice arena, live text analysis, library, jargon list, saved items, dashboard, achievements, debate history, JSON/Markdown export, settings, assistant chat, the 600-question adaptive Skill Quiz, truthful AI status, assistant reply links, session invalidation after password change or recovery, and unauthenticated rejection.
 
-Current status: **136 passed, 0 failed**. Running the tests adds a test user, a test lesson and history records to the database; delete `data/` afterwards for a clean start.
+Current status: **169 passed, 0 failed**. Running the tests adds a test user, a test lesson and history records to the database; delete `data/` afterwards for a clean start.
 
 ---
 

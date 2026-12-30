@@ -3,11 +3,37 @@ import { get, all, logActivity } from './db.js';
 import { authMiddleware } from './auth.js';
 import { CURRICULUM, CURRICULUM_BY_ID } from './curriculum.js';
 import { loadLessonFull } from './professor.js';
+import { BIG100, BIG100_CATEGORIES, BIG100_BY_ID } from './big100.js';
+import { buildTruthTable, checkArgument } from './logic-lab.js';
+import { APP_SECRET } from './config.js';
 
 const DAY_MS = 86_400_000;
 const ROUND_TIME_SEC = 60;
 const ROUND_SIZE = 40;
 const META_IDS = CURRICULUM.filter((l) => l.track === 'metaphysics').map((l) => l.id);
+const QUIZ_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+function signQuizPayload(id) {
+  const payload = Buffer.from(JSON.stringify({ id, exp: Date.now() + QUIZ_TOKEN_TTL_MS })).toString('base64url');
+  const sig = crypto.createHmac('sha256', APP_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function readQuizToken(token) {
+  const raw = String(token || '');
+  const dot = raw.lastIndexOf('.');
+  if (dot <= 0) return null;
+  const payload = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  const expected = crypto.createHmac('sha256', APP_SECRET).update(payload).digest('base64url');
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data || typeof data.id !== 'string' || !Number.isFinite(data.exp) || data.exp < Date.now()) return null;
+    return data;
+  } catch { return null; }
+}
 
 function shuffled(list) {
   const arr = list.slice();
@@ -98,6 +124,64 @@ export function registerExtraRoutes(app) {
     const correct = Math.max(0, Math.min(answered, Math.round(Number(req.body?.correct) || 0)));
     logActivity(req.user.id, 'rapid_fire_completed', `${correct} correct in ${answered} questions · ${score} points`);
     res.json({ ok: true });
+  });
+
+  // The Big 100: curated idea cards with a server-checked name-that-idea quiz.
+  app.get('/api/big100', authMiddleware, (req, res) => {
+    res.json({ total: BIG100.length, categories: BIG100_CATEGORIES, items: BIG100 });
+  });
+
+  app.get('/api/big100/quiz', authMiddleware, (req, res) => {
+    const category = String(req.query.category || 'all').trim();
+    const pool = category === 'all' ? BIG100.slice() : BIG100.filter((item) => item.category === category);
+    if (!pool.length) return res.status(400).json({ error: 'Pick a valid Big 100 category.' });
+    const count = Math.max(4, Math.min(12, Math.round(Number(req.query.count) || 8)));
+    if (pool.length < 4) return res.status(400).json({ error: 'That category needs at least 4 cards for a quiz.' });
+    const picked = shuffled(pool).slice(0, Math.min(count, pool.length));
+    const names = new Map(BIG100_CATEGORIES.map((c) => [c.id, c.name]));
+    const questions = picked.map((item) => {
+      const sameCategory = BIG100.filter((other) => other.category === item.category && other.id !== item.id);
+      const distractors = shuffled(sameCategory.length >= 3 ? sameCategory : BIG100.filter((other) => other.id !== item.id))
+        .slice(0, 3).map((other) => other.title);
+      const options = shuffled([item.title, ...distractors]);
+      return { token: signQuizPayload(item.id), gist: item.gist, category: item.category, categoryName: names.get(item.category) || item.category, options };
+    });
+    res.json({ total: questions.length, category, questions });
+  });
+
+  app.post('/api/big100/check', authMiddleware, (req, res) => {
+    const data = readQuizToken(req.body?.token);
+    if (!data) return res.status(400).json({ error: 'That quiz question is missing or expired. Start a new quiz.' });
+    const item = BIG100_BY_ID.get(data.id);
+    if (!item) return res.status(400).json({ error: 'That quiz question is no longer available.' });
+    const selected = String(req.body?.selected || '').trim();
+    if (!selected) return res.status(400).json({ error: 'Pick an answer first.' });
+    res.json({
+      correct: selected === item.title,
+      answer: item.title,
+      gist: item.gist,
+      example: item.example,
+      tryIt: item.tryIt,
+      item,
+    });
+  });
+
+  // Logic Lab: truth tables and semantic validity checks.
+  app.post('/api/logic/truth-table', authMiddleware, (req, res) => {
+    const formula = String(req.body?.formula || '').trim();
+    if (!formula) return res.status(400).json({ error: 'Enter a formula first.' });
+    const result = buildTruthTable(formula);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
+  });
+
+  app.post('/api/logic/check', authMiddleware, (req, res) => {
+    const premises = Array.isArray(req.body?.premises) ? req.body.premises.map((p) => String(p || '').trim()).filter(Boolean) : [];
+    const conclusion = String(req.body?.conclusion || '').trim();
+    if (!premises.length || !conclusion) return res.status(400).json({ error: 'Add at least one premise and a conclusion.' });
+    const result = checkArgument({ premises, conclusion });
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    res.json(result);
   });
 
   // Daily Paradox: one deterministic question per UTC day from the Metaphysics

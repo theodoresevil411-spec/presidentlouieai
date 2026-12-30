@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, BookOpen, Flame, Trophy, Target, ScanSearch, Sparkles, Swords, PenTool, Radio, Library, MessageSquare, Mic, Square, Send, CheckCircle2, Circle, Clock, GraduationCap, Monitor, Zap, Crown, Download, Layers, Gauge, Timer, Lightbulb,
+  ArrowRight, BookOpen, Flame, Trophy, Target, ScanSearch, Sparkles, Swords, PenTool, Radio, Library, MessageSquare, Mic, Square, Send, CheckCircle2, Circle, Clock, GraduationCap, Monitor, Zap, Crown, Download, Layers, Gauge, Timer, Lightbulb, Award, Compass,
 } from 'lucide-react';
 import { DESKTOP_DOWNLOAD_URL, isMobileDevice } from '../lib/device';
 import { useApp } from '../context/AppContext';
@@ -188,6 +188,8 @@ export function HomePage() {
           <div className="card">
             <div className="card-head"><div><div className="eyebrow">Launch bay</div><h3>Debate tools</h3></div></div>
             <div className="tool-grid">
+              <Link to="/big100" className="tool-tile"><span className="tool-ico gold"><Award size={20} /></span><strong>Big 100</strong><span className="tiny muted">100 ideas, examples, and a quiz</span></Link>
+              <Link to="/logic-lab" className="tool-tile"><span className="tool-ico blue"><Compass size={20} /></span><strong>Logic Lab</strong><span className="tiny muted">Truth tables and validity checks</span></Link>
               <Link to="/rapid-fire" className="tool-tile"><span className="tool-ico red"><Flame size={20} /></span><strong>Rapid Fire</strong><span className="tiny muted">60-second quiz sprint with streaks</span></Link>
               <Link to="/review" className="tool-tile"><span className="tool-ico purple"><Lightbulb size={20} /></span><strong>Review Hub</strong><span className="tiny muted">One flashcard deck for every key term</span></Link>
               <Link to="/skill-quiz" className="tool-tile"><span className="tool-ico blue"><Gauge size={20} /></span><strong>Skill Quiz</strong><span className="tiny muted">Adaptive T5–T0 rank test</span></Link>

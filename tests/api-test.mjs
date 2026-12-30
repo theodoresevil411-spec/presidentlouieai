@@ -438,6 +438,48 @@ async function main() {
   const skillLogout = await skill.post('/api/auth/logout', {});
   check('Skill test student can log out', skillLogout.status === 200);
 
+  section('Big 100 and Logic Lab');
+  const b100 = await cadet.get('/api/big100');
+  const b100Items = b100.data?.items || [];
+  const b100Cats = b100.data?.categories || [];
+  const b100PerCat = b100Cats.map((c) => b100Items.filter((i) => i.category === c.id).length);
+  check('Big 100 lists 100 unique items across 10 balanced categories', b100.status === 200 && b100.data?.total === 100 && b100Items.length === 100 && new Set(b100Items.map((i) => i.id)).size === 100 && b100Cats.length === 10 && b100PerCat.every((n) => n === 10) && b100Items.every((i) => i.title && i.gist && i.example && i.tryIt && i.to && Number.isInteger(i.number)), `status=${b100.status} items=${b100Items.length} cats=${b100Cats.length} counts=${b100PerCat.join(',')}`);
+  const b100Anon = await anon.get('/api/big100');
+  check('Big 100 requires login', b100Anon.status === 401, `status=${b100Anon.status}`);
+  const b100Quiz = await cadet.get('/api/big100/quiz?count=8&category=logic');
+  const b100Q0 = b100Quiz.data?.questions?.[0];
+  check('Big 100 quiz returns 8 questions with 4 options and no answer exposed', b100Quiz.status === 200 && b100Quiz.data?.questions?.length === 8 && b100Quiz.data.questions.every((q) => q.token && q.gist && q.categoryName && Array.isArray(q.options) && q.options.length === 4 && new Set(q.options).size === 4 && !('answer' in q) && !('id' in q) && !('item' in q)), `status=${b100Quiz.status} n=${b100Quiz.data?.questions?.length}`);
+  const b100First = await cadet.post('/api/big100/check', { token: b100Q0?.token, selected: b100Q0?.options?.[0] });
+  const b100WrongOpt = b100Q0?.options?.find((o) => o !== b100First.data?.answer);
+  const b100Wrong = await cadet.post('/api/big100/check', { token: b100Q0?.token, selected: b100WrongOpt });
+  const b100Right = await cadet.post('/api/big100/check', { token: b100Q0?.token, selected: b100First.data?.answer });
+  check('Big 100 quiz checks right and wrong answers on the server', b100First.status === 200 && b100Q0?.options?.includes(b100First.data?.answer) && b100First.data?.correct === (b100Q0?.options?.[0] === b100First.data?.answer) && b100Wrong.status === 200 && b100Wrong.data?.correct === false && b100Wrong.data?.answer === b100First.data?.answer && b100Right.status === 200 && b100Right.data?.correct === true && Boolean(b100Right.data?.item?.to), `first=${b100First.status} wrong=${b100Wrong.data?.correct} right=${b100Right.data?.correct}`);
+  const b100Bad = await cadet.post('/api/big100/check', { token: 'bad.token', selected: 'x' });
+  check('Big 100 quiz rejects a bad token', b100Bad.status === 400, `status=${b100Bad.status}`);
+
+  const ttTaut = await cadet.post('/api/logic/truth-table', { formula: 'P -> P' });
+  const ttContra = await cadet.post('/api/logic/truth-table', { formula: 'P & ~P' });
+  const ttContingent = await cadet.post('/api/logic/truth-table', { formula: 'P & Q' });
+  const ttDemorgan = await cadet.post('/api/logic/truth-table', { formula: '~(P & Q) <-> (~P | ~Q)' });
+  check('Truth table builder classifies tautology, contradiction, and contingency', ttTaut.status === 200 && ttTaut.data?.classification === 'tautology' && ttTaut.data?.totalRows === 2 && ttTaut.data?.trueRows === 2 && ttContra.data?.classification === 'contradiction' && ttContra.data?.trueRows === 0 && ttContingent.data?.classification === 'contingent' && ttContingent.data?.trueRows === 1 && ttContingent.data?.totalRows === 4 && ttDemorgan.data?.classification === 'tautology' && ttDemorgan.data?.totalRows === 4, `taut=${ttTaut.data?.classification} contra=${ttContra.data?.classification} dm=${ttDemorgan.data?.classification}`);
+  const ttBad = await cadet.post('/api/logic/truth-table', { formula: 'P &' });
+  const ttTooMany = await cadet.post('/api/logic/truth-table', { formula: 'A & B & C & D & E' });
+  check('Truth table builder gives clear errors for bad formulas', ttBad.status === 400 && /too early|Check/i.test(ttBad.data?.error || '') && ttTooMany.status === 400 && /4 letter variables/i.test(ttTooMany.data?.error || ''), `bad=${ttBad.status} many=${ttTooMany.status}`);
+
+  const mp = await cadet.post('/api/logic/check', { premises: ['P -> Q', 'P'], conclusion: 'Q' });
+  const ac = await cadet.post('/api/logic/check', { premises: ['P -> Q', 'Q'], conclusion: 'P' });
+  check('Validity checker accepts modus ponens and flags affirming the consequent', mp.status === 200 && mp.data?.valid === true && mp.data?.counterexample === null && mp.data?.counterexampleCount === 0 && ac.status === 200 && ac.data?.valid === false && ac.data?.counterexample?.values?.P === false && ac.data?.counterexample?.values?.Q === true && ac.data?.counterexample?.conclusion === false && ac.data?.counterexampleCount === 1, `mp=${mp.data?.valid} ac=${ac.data?.valid} ce=${JSON.stringify(ac.data?.counterexample?.values)}`);
+  const vac = await cadet.post('/api/logic/check', { premises: ['P & ~P'], conclusion: 'Q' });
+  check('Validity checker reports vacuous validity for contradictory premises', vac.status === 200 && vac.data?.valid === true && vac.data?.vacuous === true && vac.data?.premisesConsistent === false, `valid=${vac.data?.valid} vacuous=${vac.data?.vacuous}`);
+  const argBad = await cadet.post('/api/logic/check', { premises: ['P ->'], conclusion: 'Q' });
+  const argEmpty = await cadet.post('/api/logic/check', { premises: [], conclusion: 'Q' });
+  check('Validity checker rejects missing or malformed input', argBad.status === 400 && /Premise 1/i.test(argBad.data?.error || '') && argEmpty.status === 400, `bad=${argBad.status} empty=${argEmpty.status}`);
+
+  const laLogic = localAssistantReply('Show me a truth table');
+  check('Local assistant links truth table questions to Logic Lab and the Big 100', /Logic Lab/.test(laLogic.answer) && laLogic.links?.some((l) => l.to === '/logic-lab') && laLogic.links?.some((l) => l.to === '/big100'), laLogic.answer.slice(0, 70));
+  const laHelp = localAssistantReply('What can you do?');
+  check('Local assistant help mentions the Big 100 and Logic Lab', /Big 100/.test(laHelp.answer) && laHelp.links?.some((l) => l.to === '/big100') && laHelp.links?.some((l) => l.to === '/logic-lab'), laHelp.answer.slice(0, 70));
+
   const logout = await cadet.post('/api/auth/logout', {});
   check('Logout works', logout.status === 200);
   const afterLogout = await cadet.get('/api/auth/me');

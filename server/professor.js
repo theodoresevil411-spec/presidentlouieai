@@ -293,7 +293,23 @@ export function localAssistantReply(message, history = [], context = {}) {
     return { answer: 'Good to see you at the podium. I am President Louie, your debate professor. Bring me a claim, a question, or a muddled argument, and we will make it sharper.', engine: 'local' };
   }
   if (/\b(?:what can you do|help|features|commands)\b/.test(q) && !/\b(?:owner|admin)\b/.test(q)) {
-    return { answer: 'I teach 227 lessons across logic, philosophy, rhetoric, PowerScaler, and the new Metaphysics Deep Dive track on a live whiteboard. I can also analyze arguments, generate rebuttals, run practice debates against eight opponents, score speeches, and explain any key term from the course. Try the Teach Map to pick a lesson, Review Hub for flashcards, Rapid Fire for a quiz sprint, or Debate Analyzer for a pasted argument.', engine: 'local', links: [{ label: 'Teach Map', to: '/teachmap' }, { label: 'Review Hub', to: '/review' }, { label: 'Rapid Fire', to: '/rapid-fire' }] };
+    return { answer: 'I teach 227 lessons across logic, philosophy, rhetoric, PowerScaler, and the new Metaphysics Deep Dive track on a live whiteboard. I can also analyze arguments, generate rebuttals, run practice debates against eight opponents, score speeches, explain any key term from the course, and test arguments for validity. Try the Big 100 for 100 cool ideas, Logic Lab for truth tables, the Teach Map to pick a lesson, Review Hub for flashcards, Rapid Fire for a quiz sprint, or Debate Analyzer for a pasted argument.', engine: 'local', links: [{ label: 'Big 100', to: '/big100' }, { label: 'Logic Lab', to: '/logic-lab' }, { label: 'Teach Map', to: '/teachmap' }, { label: 'Rapid Fire', to: '/rapid-fire' }] };
+  }
+
+  // Logic Lab: truth tables, validity checks, and counterexamples.
+  if (/\b(?:truth table|truth tables|logic lab|validity check(?:er)?|counterexample|tautology|contradiction)\b/.test(q)) {
+    return {
+      answer: 'Open Logic Lab. Type a formula such as P -> P or ~(P & Q) <-> (~P | ~Q) to build a truth table and see if it is a tautology, a contradiction, or contingent. In the Validity Checker, enter premises and a conclusion: it finds a counterexample row whenever the argument is invalid. Use single letters P, Q, R for claims, with ~, &, |, ->, <->, or the words not, and, or, implies, iff.',
+      engine: 'local',
+      links: [{ label: 'Open Logic Lab', to: '/logic-lab' }, { label: 'Logical forms in the Big 100', to: '/big100' }],
+    };
+  }
+  if (/\b(?:big 100|100 cool|100 things|name that idea)\b/.test(q)) {
+    return {
+      answer: 'The Big 100 holds one hundred ideas across logic, fallacies, rhetoric, debate tactics, philosophy, biases, study methods, thought experiments, Latin terms, and speaking skills. Open a card for a short example and a way to try it, mark cards as explored, and use the eight-question quiz to test yourself.',
+      engine: 'local',
+      links: [{ label: 'Open the Big 100', to: '/big100' }],
+    };
   }
 
   // Personal questions use the student's real progress when the server passes it in.

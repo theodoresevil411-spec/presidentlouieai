@@ -34,6 +34,8 @@ const SkillQuizPage = lazy(() => import('./pages/SkillQuizPage').then((m) => ({ 
 const DebateTimerPage = lazy(() => import('./pages/DebateTimerPage').then((m) => ({ default: m.DebateTimerPage })));
 const RapidFirePage = lazy(() => import('./pages/RapidFirePage').then((m) => ({ default: m.RapidFirePage })));
 const ReviewPage = lazy(() => import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const Big100Page = lazy(() => import('./pages/Big100Page').then((m) => ({ default: m.Big100Page })));
+const LogicLabPage = lazy(() => import('./pages/LogicLabPage').then((m) => ({ default: m.LogicLabPage })));
 
 function LoadingScreen() {
   return <div className="boot-screen"><EagleEmblem size={80} /><div className="boot-title">PRESIDENT LOUIE AI</div><Spinner size={24} /><div className="muted">Preparing the command center…</div></div>;
@@ -86,6 +88,8 @@ export default function App() {
           <Route path="/timer" element={<DebateTimerPage />} />
           <Route path="/rapid-fire" element={<RapidFirePage />} />
           <Route path="/review" element={<ReviewPage />} />
+          <Route path="/big100" element={<Big100Page />} />
+          <Route path="/logic-lab" element={<LogicLabPage />} />
           <Route path="/analyzer" element={<DebateAnalyzerPage />} />
           <Route path="/generator" element={<ResponseGeneratorPage />} />
           <Route path="/live" element={<LiveDebatePage />} />

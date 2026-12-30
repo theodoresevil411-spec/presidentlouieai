@@ -1,5 +1,5 @@
 import {
-  Home, GraduationCap, Map, PenTool, ScanSearch, Sparkles, Radio, Swords, BookOpen, FolderOpen, History, Trophy, User, Settings, Layers, Zap, Gauge, Timer, Flame, Lightbulb,
+  Home, GraduationCap, Map, PenTool, ScanSearch, Sparkles, Radio, Swords, BookOpen, FolderOpen, History, Trophy, User, Settings, Layers, Zap, Gauge, Timer, Flame, Lightbulb, Award, Compass,
 } from 'lucide-react';
 
 export interface NavEntry {
@@ -18,6 +18,8 @@ export const NAV: NavEntry[] = [
   { to: '/review', label: 'Review Hub', icon: Lightbulb },
   { to: '/skill-quiz', label: 'Skill Quiz', icon: Gauge },
   { to: '/rapid-fire', label: 'Rapid Fire', icon: Flame },
+  { to: '/big100', label: 'Big 100', icon: Award },
+  { to: '/logic-lab', label: 'Logic Lab', icon: Compass },
   { to: '/timer', label: 'Debate Timer', icon: Timer },
   { to: '/analyzer', label: 'Debate Analyzer', icon: ScanSearch },
   { to: '/generator', label: 'Response Generator', icon: Sparkles },
